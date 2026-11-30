@@ -231,8 +231,9 @@ sequenceDiagram
 - **Indexing:** text lessons are split into passages (about 900 characters, paragraph-aware) and embedded with `gemini-embedding-001`. Vectors are stored as JSON in Postgres and searched in the API. A content hash means a lesson is re-embedded only when it changes.
 - **Answering:** the model must cite passages like `[1]` and say "That is not covered in this course." when the passages do not answer. Lesson text and the question are passed as data, and the prompt tells the model to ignore instructions inside them.
 - **Safety and cost controls:** enrolled students, the course's own instructor and admins only; retrieval is restricted to that course (tested); 10 questions per minute and 30 per user per day; hidden unless `GEMINI_API_KEY` is set. Overloaded models are retried and fall back to another model.
-- **Tested:** e2e tests with a fake model cover access control, course isolation, re-indexing, the daily cap and the no-key case. One live run against the real API answered a question correctly with a citation and refused an off-topic one.
-- **Not measured:** retrieval quality (Recall@k, MRR) and answer faithfulness have **not** been evaluated, so no such numbers are claimed. Video and PDF lessons are not searched. Answers are AI-generated and can be wrong.
+- **Tested:** e2e tests with a fake model cover access control, course isolation, re-indexing, the daily cap and the no-key case; a golden file proves the retrieval evaluation chunks text exactly like the production chunker. One live run against the real API answered a question correctly with a citation and refused an off-topic one.
+- **Retrieval quality (measured, with caveats):** on a small hand-written benchmark (48 questions over three courses) the shipped setup puts the passage with the evidence in the top 5 for 47 of 48 questions (Recall@5 0.979, MRR 0.919). No other embedding model, chunk size or keyword/embedding fusion passed a decision rule fixed beforehand, so the setup is unchanged; 300-character passages are clearly worse and a keyword baseline is statistically indistinguishable on this benchmark. The benchmark is small, synthetic and nearly saturated; see [ml/retrieval-eval/README.md](ml/retrieval-eval/README.md).
+- **Not measured:** whether answers are faithful to the retrieved passages, and anything on real student questions. Video and PDF lessons are not searched. Answers are AI-generated and can be wrong.
 
 ## Quick start
 
@@ -320,13 +321,13 @@ Planned in this order, one branch per step, each merged and deployable on its ow
 | 1. Foundations | Log every quiz answer per question with a skill tag, so there is real data to learn from | Done |
 | 2. Knowledge tracing | Predict the chance a student answers the next question correctly; show per-skill mastery to students and the class's weakest skills to instructors. Trained on real ASSISTments data (held-out AUC 0.723 vs 0.689 for the best baseline) with a class-based skill-difficulty feature (+0.009 AUC in 5-fold CV) and shipped; a GRU was tried and not shipped; not validated on LMS data. See [Machine learning](#machine-learning) | Done |
 | 3. UI refresh | A calmer, more distinctive visual identity: a defined colour palette as design tokens, readable typography, no template-style gradients or glass effects, accessible contrast in light and dark mode. See [Design](#design) | Done |
-| 4. Course study assistant | An "ask this course" assistant that answers only from the course's own lessons and cites them (Gemini free tier). Built and tested with a fake model plus one live run; the planned retrieval evaluation (Recall@k, MRR across embedding models and chunk sizes) is **not** done, so no retrieval-quality numbers are claimed | Built, evaluation pending |
+| 4. Course study assistant | An "ask this course" assistant that answers only from the course's own lessons and cites them (Gemini free tier). Built and tested with a fake model plus one live run, and its retrieval was evaluated on a small benchmark: Recall@5 0.979, MRR 0.919, no alternative setup passed the pre-set rule. Answer faithfulness is **not** evaluated. See [ml/retrieval-eval/README.md](ml/retrieval-eval/README.md) | Done (faithfulness not evaluated) |
 
 Evaluated and deliberately left out for now: at-risk student prediction, similar-question suggestions in Q&A, a summary faithfulness checker, next-lesson recommendations and an LLM quiz generator. A standalone prompt-injection detector was dropped because it is already covered by a separate research project.
 
 ## What I'd do next
 
-- Evaluate retrieval for the study assistant: a hand-written question set with a gold passage per question, then Recall@k and MRR across embedding models and chunk sizes.
+- Make the retrieval benchmark harder (bigger courses, real student questions), evaluate answer faithfulness, and try a similarity cut-off that refuses before calling the language model (top-1 similarity separated answerable from not-covered questions with AUC 0.99 on 12 examples, which is only a lead).
 - Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and re-check the skill-difficulty feature and its 10-student minimum on real cohorts.
 - Index PDF and video lessons for the study assistant (needs safe fetching: block private addresses, cap size and time).
 - Refresh tokens in httpOnly cookies instead of a token in localStorage (needs `SameSite=None` cookies and CSRF handling because the web app and API live on different domains).

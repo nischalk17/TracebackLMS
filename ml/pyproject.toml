@@ -6,5 +6,5 @@ target-version = "py311"
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
-testpaths = ["knowledge-tracing"]
-pythonpath = ["knowledge-tracing"]
+testpaths = ["knowledge-tracing", "retrieval-eval"]
+pythonpath = ["knowledge-tracing", "retrieval-eval"]
