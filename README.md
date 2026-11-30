@@ -8,6 +8,32 @@ A learning platform for computer science. Instructors build skill-tagged courses
 
 The name is the Python/JavaScript term for the report of where a program failed. Here it means the same thing for a learner: trace a wrong answer back to the skill behind it.
 
+## Screenshots
+
+Taken from the seeded demo data (the other learners are synthetic). Light theme unless noted.
+
+<table>
+<tr>
+<td valign="top"><b>Course catalog</b><br><br><img src="screenshots/01-catalog.png" alt="Course catalog with five courses, each showing its module count and instructor"></td>
+<td valign="top"><b>A lesson with a code example</b><br><br><img src="screenshots/02-lesson-code.png" alt="A lesson window with paragraphs and a formatted Python code block"></td>
+</tr>
+<tr>
+<td valign="top"><b>Quiz review: the answer you chose, the right answer and why</b><br><br><img src="screenshots/03-quiz-review.png" alt="Quiz review showing a passed banner, a wrong answer marked Incorrect with the right option and an explanation, and a correct answer"></td>
+<td valign="top"><b>Mastery from the trained model, adjusted for the class</b><br><br><img src="screenshots/04-mastery.png" alt="Per-skill mastery bars from a model trained on ASSISTments data, with a note where classmates answers were used"></td>
+</tr>
+<tr>
+<td valign="top"><b>Ask this course: a cited answer from the lessons</b><br><br><img src="screenshots/05-assistant.png" alt="Study assistant answer with citations and the list of passages searched, cited ones highlighted"></td>
+<td valign="top"><b>Instructor view: weakest skills per course</b><br><br><img src="screenshots/06-instructor-analytics.png" alt="Instructor course list showing students, average progress and the weakest skills of each course"></td>
+</tr>
+<tr>
+<td valign="top"><b>Admin: instructor requests awaiting approval</b><br><br><img src="screenshots/07-admin-requests.png" alt="Admin card listing a pending instructor request with Approve and Reject buttons"></td>
+<td valign="top"><b>Dark mode: a wrong answer in the quiz review</b><br><br><img src="screenshots/09-dark-quiz-review.png" alt="A wrong quiz answer in dark mode with the right option, the explanation and a lesson button"></td>
+</tr>
+<tr>
+<td valign="top" colspan="2" align="center"><b>On a phone</b><br><br><img src="screenshots/08-phone-lesson.png" alt="A DNS lesson on a phone-sized screen with a code block that fits" width="280"></td>
+</tr>
+</table>
+
 ## Features
 
 - **Auth with three roles:** register as a *student*, or ask to be an *instructor*: choosing Instructor creates a student account with a pending request, and an admin approves or rejects it on the Admin page (admins are created by the seed or promoted by another admin; `INSTRUCTOR_SIGNUP=open` lets anyone teach straight away). Students can also request access later or ask again after a refusal. JWT-protected API; bcrypt password hashing; login/register rate limiting.

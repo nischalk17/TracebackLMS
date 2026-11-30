@@ -16,7 +16,7 @@ import { Module, ModuleType } from '../entities/module.entity';
 import { ModuleChunk } from '../entities/module-chunk.entity';
 import { UserRole } from '../entities/user.entity';
 import type { AuthUser } from '../auth/decorators/current-user.decorator';
-import { chunkText, cosine } from './chunker';
+import { chunkText, cosine, makeSnippet } from './chunker';
 import { LLM_PROVIDER } from './llm.provider';
 import type { LlmProvider } from './llm.provider';
 
@@ -204,7 +204,7 @@ export class AssistantService {
         n: i + 1,
         moduleId: c.moduleId,
         moduleTitle: titles.get(c.moduleId) ?? 'Lesson',
-        snippet: c.text.slice(0, 220),
+        snippet: makeSnippet(c.text),
         score: Number(score.toFixed(3)),
         cited: cited.has(i + 1),
       })),

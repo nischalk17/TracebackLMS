@@ -38,6 +38,23 @@ export function chunkText(
   return chunks;
 }
 
+/**
+ * A short, readable preview of a passage for the "Passages searched" list: code fences are
+ * dropped, whitespace is collapsed, and a long passage is cut at a word boundary with an
+ * ellipsis (it used to be cut mid-word with nothing to show it was cut).
+ */
+export function makeSnippet(text: string, max = 220): string {
+  const clean = text
+    .replace(/```[a-z]*/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  const body = lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut;
+  return `${body.trimEnd()}…`;
+}
+
 export function cosine(a: number[], b: number[]): number {
   let dot = 0;
   let na = 0;

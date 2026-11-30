@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 /**
@@ -9,6 +10,11 @@ import { X } from 'lucide-react';
  * overflow-hidden and no height cap, which cut off everything below the fold with no way to
  * scroll.) Escape and a click on the dark backdrop close it, the page behind stops scrolling
  * while it is open, and focus moves into it.
+ *
+ * It is rendered in a portal on document.body. Inline, it was a child of the page's
+ * `space-y-8` container, which puts a 32px top margin on every sibling after the first,
+ * and a fixed element honours margins: the dim overlay started 32px too low and the dialog
+ * sat off-centre. Outside the page layout no parent rule can move it.
  */
 const ModuleDialog = ({
   title,
@@ -38,7 +44,7 @@ const ModuleDialog = ({
     };
   }, []);
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
@@ -70,7 +76,8 @@ const ModuleDialog = ({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
