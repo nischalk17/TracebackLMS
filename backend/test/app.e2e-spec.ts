@@ -697,12 +697,20 @@ describe('Traceback LMS API (e2e)', () => {
         .expect(400);
     });
 
-    it('reports per-skill mastery, weakest first, as an estimate when no model is shipped', async () => {
+    it('reports per-skill mastery, weakest first, as an estimate when no model is loaded', async () => {
       const server = app.getHttpServer();
-      const res = await request(server)
-        .get(`/courses/${courseId}/mastery/me`)
-        .set(auth(studentToken))
-        .expect(200);
+      const service = app.get(MasteryService);
+      const original = service.model;
+      service.model = null; // independent of whichever model is shipped
+      let res;
+      try {
+        res = await request(server)
+          .get(`/courses/${courseId}/mastery/me`)
+          .set(auth(studentToken))
+          .expect(200);
+      } finally {
+        service.model = original;
+      }
       expect(res.body.method).toBe('estimate');
       expect(res.body.model).toBeNull();
       expect(res.body.totalAnswers).toBe(6);

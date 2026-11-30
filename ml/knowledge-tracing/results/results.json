@@ -1,0 +1,125 @@
+{
+  "data_source": "assistments-2009-2010-skill-builder",
+  "is_synthetic": false,
+  "rows": 283105,
+  "students": 4163,
+  "skills": 112,
+  "train_students": 3330,
+  "test_students": 833,
+  "test_rows": 57213,
+  "base_rate_correct": 0.6581374401723742,
+  "split": {
+    "kind": "student-level",
+    "test_size": 0.2,
+    "seed": 42
+  },
+  "models": {
+    "majority_class": {
+      "auc": 0.5,
+      "auc_ci95": [
+        0.5,
+        0.5
+      ],
+      "accuracy": 0.6576477374023386,
+      "log_loss": 0.6425842420024229,
+      "brier": 0.22514756755972665
+    },
+    "overall_accuracy_heuristic": {
+      "auc": 0.6734896514800687,
+      "auc_ci95": [
+        0.6687918871888918,
+        0.677791058240886
+      ],
+      "accuracy": 0.6933913621030185,
+      "log_loss": 0.5945063060041449,
+      "brier": 0.20349237570798231
+    },
+    "skill_accuracy_heuristic": {
+      "auc": 0.6889337115154079,
+      "auc_ci95": [
+        0.684671498082207,
+        0.6937724493700153
+      ],
+      "accuracy": 0.6843549542936046,
+      "log_loss": 0.6125692467306458,
+      "brier": 0.2122018954686303
+    },
+    "logistic_regression": {
+      "auc": 0.7120391293358331,
+      "auc_ci95": [
+        0.7073907390400782,
+        0.7172681738032459
+      ],
+      "accuracy": 0.713998566759303,
+      "log_loss": 0.5710763176210529,
+      "brier": 0.1931053797449395
+    }
+  },
+  "calibration_logistic_regression": [
+    {
+      "mean_predicted": 0.28617859402818785,
+      "observed_rate": 0.24851450541768613,
+      "n": 5722
+    },
+    {
+      "mean_predicted": 0.47208610772922316,
+      "observed_rate": 0.480859989512323,
+      "n": 5721
+    },
+    {
+      "mean_predicted": 0.5574329939884592,
+      "observed_rate": 0.56790770844258,
+      "n": 5721
+    },
+    {
+      "mean_predicted": 0.6190993864109283,
+      "observed_rate": 0.6296102080055934,
+      "n": 5721
+    },
+    {
+      "mean_predicted": 0.6710588421710523,
+      "observed_rate": 0.6882209017825935,
+      "n": 5722
+    },
+    {
+      "mean_predicted": 0.7211748968850042,
+      "observed_rate": 0.7380080237223094,
+      "n": 5733
+    },
+    {
+      "mean_predicted": 0.7674808128540261,
+      "observed_rate": 0.7614293221229638,
+      "n": 5709
+    },
+    {
+      "mean_predicted": 0.8072145397080663,
+      "observed_rate": 0.7773116588009089,
+      "n": 5721
+    },
+    {
+      "mean_predicted": 0.8414904186354251,
+      "observed_rate": 0.8247728860936409,
+      "n": 5724
+    },
+    {
+      "mean_predicted": 0.879086671479844,
+      "observed_rate": 0.8599405490470362,
+      "n": 5719
+    }
+  ],
+  "coefficients": {
+    "log_n_skill": -0.07217654540231165,
+    "skill_rate": 0.36563877293071106,
+    "last_correct": 0.1841425846384518,
+    "recent_rate": 0.09462144908509712,
+    "overall_rate": 0.3945260382224294,
+    "log_n_overall": -0.06834518130907444,
+    "has_history": 0.06953072818380589
+  },
+  "environment": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1"
+  }
+}
