@@ -1,0 +1,632 @@
+{
+  "courses": {
+    "ds": {
+      "description": "Arrays, linked lists, stacks, queues, hash tables, trees, heaps and graphs: the core structures behind everyday programs, with their costs and traps.",
+      "examples": {
+        "Arrays and linked lists": {
+          "intro": "A short example in Python: a linked list node, and an O(1) insertion right after a node you already hold.",
+          "language": "python",
+          "code": [
+            "class Node:",
+            "    def __init__(self, value, next=None):",
+            "        self.value = value",
+            "        self.next = next",
+            "head = Node(1, Node(2, Node(3)))",
+            "# insert 99 right after the head: no elements move, so it is O(1)",
+            "head.next = Node(99, head.next)"
+          ]
+        },
+        "Stacks and queues": {
+          "intro": "A short example in Python: a list used as a stack and a deque used as a queue.",
+          "language": "python",
+          "code": [
+            "from collections import deque",
+            "stack = []",
+            "stack.append(\"a\")",
+            "stack.append(\"b\")",
+            "top = stack.pop()          # \"b\": last in, first out",
+            "queue = deque()",
+            "queue.append(\"a\")",
+            "queue.append(\"b\")",
+            "first = queue.popleft()    # \"a\": first in, first out"
+          ]
+        },
+        "Hash tables": {
+          "intro": "A short example in Python: counting words with a dictionary, which is a hash table.",
+          "language": "python",
+          "code": [
+            "counts = {}",
+            "for word in [\"to\", \"be\", \"or\", \"not\", \"to\", \"be\"]:",
+            "    counts[word] = counts.get(word, 0) + 1",
+            "print(counts[\"to\"])   # 2, found in O(1) on average"
+          ]
+        },
+        "Binary search trees": {
+          "intro": "A short example in Python: inserting a key into a binary search tree.",
+          "language": "python",
+          "code": [
+            "def insert(node, key):",
+            "    if node is None:",
+            "        return {\"key\": key, \"left\": None, \"right\": None}",
+            "    if key < node[\"key\"]:",
+            "        node[\"left\"] = insert(node[\"left\"], key)",
+            "    else:",
+            "        node[\"right\"] = insert(node[\"right\"], key)",
+            "    return node"
+          ]
+        },
+        "Heaps and priority queues": {
+          "intro": "A short example in Python: a priority queue built on a binary min-heap.",
+          "language": "python",
+          "code": [
+            "import heapq",
+            "tasks = []",
+            "heapq.heappush(tasks, (2, \"write report\"))",
+            "heapq.heappush(tasks, (1, \"fix outage\"))",
+            "print(heapq.heappop(tasks))   # (1, 'fix outage'): smallest priority first"
+          ]
+        },
+        "Graphs and traversal": {
+          "intro": "A short example in Python: breadth-first search with a queue and a visited set.",
+          "language": "python",
+          "code": [
+            "from collections import deque",
+            "def bfs(graph, start):",
+            "    seen, order, queue = {start}, [], deque([start])",
+            "    while queue:",
+            "        node = queue.popleft()",
+            "        order.append(node)",
+            "        for neighbour in graph[node]:",
+            "            if neighbour not in seen:",
+            "                seen.add(neighbour)",
+            "                queue.append(neighbour)",
+            "    return order"
+          ]
+        }
+      },
+      "quiz": {
+        "title": "Data structures check",
+        "passingScore": 60,
+        "questions": [
+          {
+            "skill": "Arrays and linked lists",
+            "text": "What is the time complexity of reading element i of an array by index?",
+            "options": [
+              "O(1)",
+              "O(log n)",
+              "O(n)",
+              "O(n squared)"
+            ],
+            "correctIndex": 0
+          },
+          {
+            "skill": "Arrays and linked lists",
+            "text": "Which operation is O(1) on a singly linked list when you already hold a reference to a node?",
+            "options": [
+              "Finding the k-th element",
+              "Inserting a new node right after it",
+              "Searching for a value",
+              "Sorting the list"
+            ],
+            "correctIndex": 1
+          },
+          {
+            "skill": "Stacks and queues",
+            "text": "Which order does a stack follow?",
+            "options": [
+              "First in, first out",
+              "Lowest priority first",
+              "Random order",
+              "Last in, first out"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "Stacks and queues",
+            "text": "Which data structure does breadth-first search use?",
+            "options": [
+              "A stack",
+              "A queue",
+              "A heap",
+              "A hash table"
+            ],
+            "correctIndex": 1
+          },
+          {
+            "skill": "Hash tables",
+            "text": "What is the average time to look up a key in a hash table with a good hash function?",
+            "options": [
+              "O(n)",
+              "O(log n)",
+              "O(1)",
+              "O(n log n)"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Hash tables",
+            "text": "What does chaining do when two keys land in the same bucket?",
+            "options": [
+              "It keeps a list of entries in that bucket",
+              "It overwrites the old entry",
+              "It rejects the new key",
+              "It doubles the array immediately"
+            ],
+            "correctIndex": 0
+          },
+          {
+            "skill": "Binary search trees",
+            "text": "What does an in-order traversal of a binary search tree produce?",
+            "options": [
+              "Keys level by level",
+              "Keys in reverse insertion order",
+              "Keys in sorted order",
+              "Keys in random order"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Binary search trees",
+            "text": "Inserting already sorted keys into a plain binary search tree makes it behave like what?",
+            "options": [
+              "A heap",
+              "A hash table",
+              "A balanced tree",
+              "A linked list"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "Heaps and priority queues",
+            "text": "In a zero-based array min-heap, where are the children of the node at index i?",
+            "options": [
+              "At 2i and 2i + 1",
+              "At i + 1 and i + 2",
+              "At 2i + 1 and 2i + 2",
+              "At i / 2 and i / 2 + 1"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Heaps and priority queues",
+            "text": "How long does it take to extract the minimum from a binary min-heap?",
+            "options": [
+              "O(n)",
+              "O(n log n)",
+              "O(1)",
+              "O(log n)"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "Graphs and traversal",
+            "text": "Which traversal finds the path with the fewest edges in an unweighted graph?",
+            "options": [
+              "Depth-first search",
+              "In-order traversal",
+              "Breadth-first search",
+              "Heapsort"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Graphs and traversal",
+            "text": "Why do graph searches keep a set of visited vertices?",
+            "options": [
+              "To avoid revisiting vertices and looping forever on cycles",
+              "To store the edge weights",
+              "To sort the vertices",
+              "To count the edges"
+            ],
+            "correctIndex": 0
+          }
+        ]
+      }
+    },
+    "sql": {
+      "description": "Query relational databases with confidence: filtering, joins, aggregates, indexes, transactions and schema design.",
+      "examples": {
+        "Selecting and filtering rows": {
+          "intro": "A short example: choosing columns, filtering with AND and OR (note the parentheses), sorting and limiting.",
+          "language": "sql",
+          "code": [
+            "SELECT name, email",
+            "FROM customers",
+            "WHERE country = 'NP' AND (age >= 18 OR consent IS NOT NULL)",
+            "ORDER BY name",
+            "LIMIT 10;"
+          ]
+        },
+        "Joins": {
+          "intro": "A short example: a LEFT JOIN that keeps customers who have no orders.",
+          "language": "sql",
+          "code": [
+            "SELECT c.name, o.total",
+            "FROM customers c",
+            "LEFT JOIN orders o ON o.customer_id = c.id;"
+          ]
+        },
+        "Grouping and aggregates": {
+          "intro": "A short example: WHERE filters rows before grouping, HAVING filters the groups afterwards.",
+          "language": "sql",
+          "code": [
+            "SELECT customer_id, COUNT(*) AS orders, SUM(total) AS spent",
+            "FROM orders",
+            "WHERE status = 'paid'",
+            "GROUP BY customer_id",
+            "HAVING SUM(total) > 1000;"
+          ]
+        },
+        "Indexes": {
+          "intro": "A short example: creating an index and asking the database how it will run a query.",
+          "language": "sql",
+          "code": [
+            "CREATE INDEX idx_orders_customer ON orders (customer_id);",
+            "EXPLAIN SELECT * FROM orders WHERE customer_id = 42;"
+          ]
+        },
+        "Transactions and ACID": {
+          "intro": "A short example: a bank transfer where both updates succeed or neither does.",
+          "language": "sql",
+          "code": [
+            "BEGIN;",
+            "UPDATE accounts SET balance = balance - 100 WHERE id = 1;",
+            "UPDATE accounts SET balance = balance + 100 WHERE id = 2;",
+            "COMMIT;"
+          ]
+        },
+        "Normalization": {
+          "intro": "A short example: removing a transitive dependency by moving zip codes and cities into their own table.",
+          "language": "sql",
+          "code": [
+            "CREATE TABLE zip_codes (zip TEXT PRIMARY KEY, city TEXT NOT NULL);",
+            "CREATE TABLE addresses (",
+            "  id SERIAL PRIMARY KEY,",
+            "  street TEXT NOT NULL,",
+            "  zip TEXT NOT NULL REFERENCES zip_codes (zip)",
+            ");"
+          ]
+        }
+      },
+      "quiz": {
+        "title": "SQL and databases check",
+        "passingScore": 60,
+        "questions": [
+          {
+            "skill": "Selecting and filtering rows",
+            "text": "How do you test whether a column value is missing?",
+            "options": [
+              "column = NULL",
+              "column == NULL",
+              "column IS NULL",
+              "column LIKE NULL"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Selecting and filtering rows",
+            "text": "Which operator binds more tightly in a WHERE clause?",
+            "options": [
+              "OR",
+              "AND",
+              "They are equal",
+              "Neither: parentheses are required"
+            ],
+            "correctIndex": 1
+          },
+          {
+            "skill": "Joins",
+            "text": "Which join keeps every row of the left table and fills NULL where there is no match?",
+            "options": [
+              "INNER JOIN",
+              "CROSS JOIN",
+              "LEFT JOIN",
+              "SELF JOIN"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Joins",
+            "text": "What does a join with no proper ON condition effectively produce?",
+            "options": [
+              "An empty result",
+              "Only the first matching row",
+              "An error in every database",
+              "A cartesian product"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "Grouping and aggregates",
+            "text": "Which clause filters groups after the aggregates are computed?",
+            "options": [
+              "WHERE",
+              "ORDER BY",
+              "HAVING",
+              "LIMIT"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Grouping and aggregates",
+            "text": "What is the difference between COUNT(*) and COUNT(column)?",
+            "options": [
+              "There is no difference",
+              "COUNT(*) ignores NULLs",
+              "COUNT(column) counts distinct values",
+              "COUNT(column) ignores NULLs while COUNT(*) counts every row"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "Indexes",
+            "text": "What is a cost of adding an index to a table?",
+            "options": [
+              "Reads become slower",
+              "INSERT, UPDATE and DELETE become slower and it uses extra space",
+              "The table can no longer be joined",
+              "The primary key is dropped"
+            ],
+            "correctIndex": 1
+          },
+          {
+            "skill": "Indexes",
+            "text": "A composite index on (last_name, first_name) can serve a search on which column alone?",
+            "options": [
+              "first_name",
+              "Neither column",
+              "last_name",
+              "Only both together"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Transactions and ACID",
+            "text": "Which ACID property means committed changes survive a crash?",
+            "options": [
+              "Atomicity",
+              "Consistency",
+              "Isolation",
+              "Durability"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "Transactions and ACID",
+            "text": "What does ROLLBACK do?",
+            "options": [
+              "Undoes all the changes of the transaction",
+              "Makes the transaction permanent",
+              "Locks the table",
+              "Deletes the table"
+            ],
+            "correctIndex": 0
+          },
+          {
+            "skill": "Normalization",
+            "text": "Which normal form requires every column to hold a single atomic value?",
+            "options": [
+              "First normal form",
+              "Second normal form",
+              "Third normal form",
+              "Fourth normal form"
+            ],
+            "correctIndex": 0
+          },
+          {
+            "skill": "Normalization",
+            "text": "What is a transitive dependency?",
+            "options": [
+              "A key column that depends on itself",
+              "A column that holds a list of values",
+              "A non-key column that depends on another non-key column",
+              "Two tables that share a foreign key"
+            ],
+            "correctIndex": 2
+          }
+        ]
+      }
+    },
+    "net": {
+      "description": "How data moves across the internet: HTTP, TCP and UDP, DNS, TLS, caching and REST status codes.",
+      "examples": {
+        "HTTP requests and responses": {
+          "intro": "A short example of what a browser sends: a request line, then headers, with a session cookie.",
+          "language": "http",
+          "code": [
+            "GET /courses HTTP/1.1",
+            "Host: example.com",
+            "Accept: application/json",
+            "Cookie: session=abc123"
+          ]
+        },
+        "TCP and UDP": {
+          "intro": "A short example in Python: UDP just sends, while TCP connects (the handshake) before sending.",
+          "language": "python",
+          "code": [
+            "import socket",
+            "udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)    # UDP: no connection",
+            "udp.sendto(b\"ping\", (\"127.0.0.1\", 9999))",
+            "tcp = socket.socket(socket.AF_INET, socket.SOCK_STREAM)   # TCP: handshake first",
+            "tcp.connect((\"example.com\", 80))"
+          ]
+        },
+        "DNS": {
+          "intro": "A short example: asking for the different record types of a domain with dig.",
+          "language": "bash",
+          "code": [
+            "dig +short example.com A",
+            "dig +short example.com AAAA",
+            "dig +short example.com MX"
+          ]
+        },
+        "HTTPS and TLS": {
+          "intro": "A short example: inspecting the certificate a server presents.",
+          "language": "bash",
+          "code": [
+            "curl -vI https://example.com 2>&1 | grep -E \"subject:|issuer:|expire date\""
+          ]
+        },
+        "Caching and CDNs": {
+          "intro": "A short example of response headers that allow caching for an hour and support revalidation.",
+          "language": "http",
+          "code": [
+            "HTTP/1.1 200 OK",
+            "Cache-Control: max-age=3600",
+            "ETag: \"v42\""
+          ]
+        },
+        "REST and status codes": {
+          "intro": "A short example in JavaScript: reacting to status codes.",
+          "language": "javascript",
+          "code": [
+            "const res = await fetch(\"/api/orders\", {",
+            "  method: \"POST\",",
+            "  body: JSON.stringify(order),",
+            "});",
+            "if (res.status === 201) console.log(\"created\");",
+            "else if (res.status === 429) console.log(\"slow down: rate limited\");"
+          ]
+        }
+      },
+      "quiz": {
+        "title": "Networking check",
+        "passingScore": 60,
+        "questions": [
+          {
+            "skill": "HTTP requests and responses",
+            "text": "Which HTTP method is safe and must not change anything on the server?",
+            "options": [
+              "POST",
+              "PUT",
+              "GET",
+              "DELETE"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "HTTP requests and responses",
+            "text": "How do applications remember a user across stateless HTTP requests?",
+            "options": [
+              "By changing the HTTP version",
+              "With cookies",
+              "With the Host header",
+              "They cannot"
+            ],
+            "correctIndex": 1
+          },
+          {
+            "skill": "TCP and UDP",
+            "text": "What are the three steps of the TCP handshake?",
+            "options": [
+              "SYN, SYN-ACK, ACK",
+              "ACK, SYN, FIN",
+              "SYN, ACK, FIN",
+              "HELLO, OK, GO"
+            ],
+            "correctIndex": 0
+          },
+          {
+            "skill": "TCP and UDP",
+            "text": "Why is UDP used for video calls and online games?",
+            "options": [
+              "It guarantees delivery",
+              "It has low overhead and latency, and late data is useless anyway",
+              "It encrypts the data",
+              "HTTP requires it"
+            ],
+            "correctIndex": 1
+          },
+          {
+            "skill": "DNS",
+            "text": "What does an A record map?",
+            "options": [
+              "A name to a mail server",
+              "A name to another name",
+              "A name to an IPv4 address",
+              "A name to a certificate"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "DNS",
+            "text": "What does the TTL of a DNS record control?",
+            "options": [
+              "The record's priority",
+              "The packet size",
+              "The port number",
+              "How long answers may be cached"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "HTTPS and TLS",
+            "text": "Which part of TLS uses the slow asymmetric cryptography?",
+            "options": [
+              "The handshake",
+              "Encrypting all page data",
+              "Compressing images",
+              "DNS lookups"
+            ],
+            "correctIndex": 0
+          },
+          {
+            "skill": "HTTPS and TLS",
+            "text": "What does a certificate authority do?",
+            "options": [
+              "Stores your passwords",
+              "Signs certificates that bind a domain to a public key",
+              "Routes packets",
+              "Caches web pages"
+            ],
+            "correctIndex": 1
+          },
+          {
+            "skill": "Caching and CDNs",
+            "text": "Which status code means not modified, so reuse your cached copy?",
+            "options": [
+              "200",
+              "301",
+              "304",
+              "404"
+            ],
+            "correctIndex": 2
+          },
+          {
+            "skill": "Caching and CDNs",
+            "text": "Which Cache-Control directive forbids storing a response at all?",
+            "options": [
+              "no-cache",
+              "max-age",
+              "must-revalidate",
+              "no-store"
+            ],
+            "correctIndex": 3
+          },
+          {
+            "skill": "REST and status codes",
+            "text": "What does 401 Unauthorized mean?",
+            "options": [
+              "The client has not proven who it is",
+              "The server is down",
+              "The resource does not exist",
+              "The request clashes with the current state"
+            ],
+            "correctIndex": 0
+          },
+          {
+            "skill": "REST and status codes",
+            "text": "Which status code tells a client it is being rate limited?",
+            "options": [
+              "403",
+              "404",
+              "429",
+              "503"
+            ],
+            "correctIndex": 2
+          }
+        ]
+      }
+    }
+  }
+}
