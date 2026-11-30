@@ -1,0 +1,632 @@
+{
+ "overlap": 120,
+ "sizes": [
+  300,
+  600,
+  900,
+  1500
+ ],
+ "edgeCases": [
+  {
+   "name": "empty",
+   "text": "  \n\n  ",
+   "maxChars": 900,
+   "overlap": 120,
+   "chunks": []
+  },
+  {
+   "name": "one short paragraph",
+   "text": "Just one short paragraph.",
+   "maxChars": 900,
+   "overlap": 120,
+   "chunks": [
+    "Just one short paragraph."
+   ]
+  },
+  {
+   "name": "packs paragraphs",
+   "text": "one\n\ntwo\n\nthree",
+   "maxChars": 900,
+   "overlap": 120,
+   "chunks": [
+    "one\n\ntwo\n\nthree"
+   ]
+  },
+  {
+   "name": "splits at the limit",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "maxChars": 100,
+   "overlap": 20,
+   "chunks": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ]
+  },
+  {
+   "name": "oversized paragraph",
+   "text": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+   "maxChars": 100,
+   "overlap": 20,
+   "chunks": [
+    "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "012345678901234567890123456789012345678901234567890123456789"
+   ]
+  },
+  {
+   "name": "oversized then short",
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nshort tail",
+   "maxChars": 100,
+   "overlap": 20,
+   "chunks": [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "short tail"
+   ]
+  },
+  {
+   "name": "blank lines with spaces",
+   "text": "first\n   \nsecond\n\n\n\nthird",
+   "maxChars": 12,
+   "overlap": 4,
+   "chunks": [
+    "first",
+    "second",
+    "third"
+   ]
+  }
+ ],
+ "lessons": [
+  {
+   "course": "ds",
+   "title": "Arrays and linked lists",
+   "text": "An array stores its elements in one contiguous block of memory, so the address of element i can be computed directly from the address of the first element and the index i. That makes reading or writing any element by index a constant-time operation, written O(1). The price is that the size is fixed when the array is created in many languages, and inserting or deleting in the middle forces every later element to shift by one position, which costs O(n).\n\nA singly linked list stores each element in a separate node that holds a value and a pointer to the next node. Because the nodes are not contiguous, the list can grow one node at a time without copying anything, and inserting or deleting right after a node you already hold takes O(1) time. Finding the k-th element is slow, however, because you must start at the head and follow k pointers, which is O(n).\n\nLinked lists spend extra memory on pointers, and following pointers across scattered memory is unfriendly to the processor cache. Arrays benefit from cache locality: neighbouring elements are loaded together, so scanning an array is usually much faster in practice than scanning a linked list of the same length. A doubly linked list adds a pointer to the previous node, which makes removing a known node O(1) and allows traversal in both directions, at the cost of one more pointer per node.\n\nDynamic arrays, such as Python's list or Java's ArrayList, hide the fixed-size limitation. When the array is full, they allocate a larger block, usually twice the size, and copy the elements over. A single append can therefore cost O(n), but because the expensive copy happens rarely, the average cost per append across many appends is O(1), a result called amortized constant time.",
+   "bySize": {
+    "300": [
+     "f41d09181460fab8f3ae4d1ff1cd1981e0bf3477",
+     "226705485d36e68f158d31bcafbfadd72bdda27c",
+     "b7e67ab2437d031a8d6a3f7d2e9f636e5404b7f0",
+     "1014cb289a5f5d5241eb3ff39e8d166849fc60e1",
+     "5cdeb44102ee3ee348135696b1cc59ea1de426d2",
+     "f5bdc4cd53df71655ae3b1e6f2b80a5df57a11d0",
+     "194c6651056482553aa4a1cad03bdc3e0d266c17",
+     "3d09928d9a4c2392e7014ee9fca23c2be0f08e1b",
+     "1be5973b2244632b592edac9c6e818149dbf380e"
+    ],
+    "600": [
+     "e40a30fb14ddc35c008f26b32983d66e91d8ab81",
+     "406804622598b2274ed5d30113b62fe0abd92d03",
+     "0acbb8a0f3a2809a3f36b076a47cf9d1267bba9e",
+     "dbbce07376c455617ec08664f6ce788a9b6de1d2"
+    ],
+    "900": [
+     "c1adf5522d8ce69bfdf70d3dad6067c193fb0fea",
+     "ab6ced764207230629dd70fc0414a3cb673846ea"
+    ],
+    "1500": [
+     "d80196947f14679a5dbf847d94e289af0d111979",
+     "dbbce07376c455617ec08664f6ce788a9b6de1d2"
+    ]
+   }
+  },
+  {
+   "course": "ds",
+   "title": "Stacks and queues",
+   "text": "A stack is a collection where the last element added is the first one removed, an order known as last in, first out or LIFO. It supports push to add an item on top, pop to remove the top item, and peek to look at the top item without removing it. All three operations take O(1) time when the stack is built on an array or a linked list.\n\nStacks appear wherever work must be undone in reverse order. The call stack of a running program records which function to return to, an editor's undo history is a stack of changes, and a compiler uses a stack to check that every opening parenthesis has a matching closing one. Depth-first search, covered in the graphs lesson, can be written with an explicit stack instead of recursion.\n\nA queue is the opposite: the first element added is the first one removed, called first in, first out or FIFO. It supports enqueue at the back and dequeue at the front. Queues model waiting lines, such as tasks waiting for a worker, requests waiting to be served, or documents waiting for a printer, and breadth-first search uses a queue to visit nodes level by level.\n\nA naive queue built on a plain array makes dequeue cost O(n), because removing the first element shifts all the others. Real implementations avoid this with a circular buffer, which reuses the freed slots at the front, or with a linked list that keeps pointers to both the head and the tail. A deque, short for double-ended queue, allows adding and removing at both ends in O(1) time and can serve as either a stack or a queue.",
+   "bySize": {
+    "300": [
+     "fab031682d052f3adad9a4a23e48fde8ff07f315",
+     "3b31af2dbe70f1659c69dec1e4f0b1ff94bca9b4",
+     "83a337a7b3766d2ea84e140b00e1348c8c1f967a",
+     "4bafff2fbb918120f08594e938e9e35eb927801a",
+     "522003a01b05159bb16a75f0dd6318211490caa1",
+     "095f5daaa21e7628f2b5daf796b99fb9fd798647",
+     "aae37790ae782678230d187b946e9f2015a9c55e",
+     "27ba9f1fcaa3ee237291cf4b0480104c35abeb01"
+    ],
+    "600": [
+     "e714c1eeee98de5a6049d95df1e9b9ecf0d29f6c",
+     "53e447374143bd557d4602ed8180d2a5b34a5bf9",
+     "6c60afd15fc9e92b4a11da77c1a3b1e4463c748a",
+     "e1b5aec70718e6b30095fed004befdd13a604146"
+    ],
+    "900": [
+     "fdedf81371c64bde54c48c06d514c4b25d5a4890",
+     "6bf9a93cb154ba4159e7d2f99f9288e206379061"
+    ],
+    "1500": [
+     "e0ad327578dacc6ae98a14337c7db13287cd742a",
+     "e1b5aec70718e6b30095fed004befdd13a604146"
+    ]
+   }
+  },
+  {
+   "course": "ds",
+   "title": "Hash tables",
+   "text": "A hash table maps keys to values. It passes the key through a hash function that produces an integer, then takes that integer modulo the number of buckets to choose an index in an underlying array. With a good hash function, looking up, inserting and deleting a key take O(1) time on average, which is why hash tables back Python dictionaries, JavaScript Maps and most caches.\n\nTwo different keys can land in the same bucket, which is called a collision. Chaining handles collisions by keeping a small list of entries in each bucket, so a lookup hashes to the bucket and then scans that short list. Open addressing instead stores every entry in the array itself and, when the slot is taken, probes other slots, for example the next free one in linear probing.\n\nThe load factor is the number of stored entries divided by the number of buckets. As it grows, collisions become more frequent and operations slow down, so implementations resize when the load factor passes a threshold such as 0.75. Resizing allocates a larger array and rehashes every key, an O(n) operation that happens rarely enough to keep the amortized cost of insertion at O(1).\n\nIn the worst case, when every key collides into one bucket, a lookup degrades to O(n). A good hash function spreads keys uniformly across the buckets, and the keys themselves must be hashable, which in practice means immutable, because a key whose contents change would no longer be found in the bucket where it was stored. Hash tables do not keep keys in any sorted order.",
+   "bySize": {
+    "300": [
+     "7d74a837dde63c5e968567908201a33f4dc7bdd6",
+     "e551c322df3d9850024beea6e22fe4fe62cfc59b",
+     "1baa290b914b471948394e87a2ff9e55920b66a7",
+     "6382b53408747b56f502a5f2113d12b96e990ba8",
+     "4bc94bf82e6ba487e8fe2617b87b136d997c1690",
+     "81a45f7f39e2cb6424e77ae1f31c6284febe081b",
+     "283f3b801b3736c28abc5879e4287dcd444a7255",
+     "3dbac5412164785771cae70eb94da9e69b132265"
+    ],
+    "600": [
+     "8703038b3255b08c60c4935346542533902f5a57",
+     "b36552dcebb079b6593902993f5b80a2f3f298a4",
+     "5d85c93cb050c4c28b3ece464e957cf314fdf06f",
+     "03de28f9bb2ecd560bba3f29fb2cfdda782bb8ca"
+    ],
+    "900": [
+     "f425eea4659268586e89131b070df74ecbe02ad1",
+     "25841229516a724ff4441fa892f0cf79ea9e27ed"
+    ],
+    "1500": [
+     "c5b5bc46d783c790f9ee46d2e39fdecb91c9c3d1",
+     "03de28f9bb2ecd560bba3f29fb2cfdda782bb8ca"
+    ]
+   }
+  },
+  {
+   "course": "ds",
+   "title": "Binary search trees",
+   "text": "A binary search tree, or BST, is a tree in which every node has at most two children and obeys one ordering rule: all keys in the left subtree are smaller than the node's key, and all keys in the right subtree are larger. To search, start at the root and go left or right depending on the comparison, discarding half of the remaining tree when it is balanced.\n\nSearch, insertion and deletion all cost O(h), where h is the height of the tree. In a balanced tree the height is about log base 2 of n, so these operations take O(log n). Inserting keys that arrive already sorted, however, produces a degenerate tree that is a single long chain, and the height grows to n, so every operation degrades to O(n), the same as a linked list.\n\nSelf-balancing trees such as AVL trees and red-black trees prevent this by rearranging nodes with rotations after insertions and deletions, so the height always stays O(log n). A rotation changes the shape of a small part of the tree while keeping the ordering rule intact. Most standard libraries implement their ordered maps and sets with a red-black tree.\n\nAn in-order traversal of a BST, which visits the left subtree, then the node, then the right subtree, produces the keys in sorted order. Deleting a node depends on how many children it has. A leaf is simply removed, a node with one child is replaced by that child, and a node with two children is replaced by its in-order successor, the smallest key in its right subtree.",
+   "bySize": {
+    "300": [
+     "2f525ccc2ac0df7e260916259ac603264b33edfd",
+     "cff84e1bdb3e8f875288c637b62e9e3175e77fa3",
+     "2a6be3984e3c06bf5a5e26e9bd66064f3a346469",
+     "706aa5ab3dd82b6b82e793c575373bfa0ff82225",
+     "e7c01e6c1572cfbca7380061d35dc64bb9024885",
+     "4c530165d4f83fab756c2b199e02e7d863f96dab",
+     "e4e0d8286afe9a502e27e926e044fccf62402d1d",
+     "ab0c201650c56d6a9f22d06efda1162d4042fba7"
+    ],
+    "600": [
+     "5500382ac4fa350f05469e896a0b420ac7f5acd7",
+     "2c503225c9f62155264543eb602010dc469fe6d9",
+     "b5d76f9f85311210d61e9f8484554043b64549ec",
+     "4a8124eabd4389628384ba4c6c11e71ab78e00be"
+    ],
+    "900": [
+     "814324517d66820918ffe3f6b4fe48da37c7546a",
+     "086a890dbe00d2f7bd96b35ab57b22be30310b1a"
+    ],
+    "1500": [
+     "1e4e7cc198350cf4957c5b8717ff0e504e032961"
+    ]
+   }
+  },
+  {
+   "course": "ds",
+   "title": "Heaps and priority queues",
+   "text": "A priority queue is an abstract data type where each item has a priority and the item with the highest priority is removed first, regardless of the order in which items arrived. The most common implementation is a binary heap, which is a complete binary tree, meaning every level is full except possibly the last, which fills from the left.\n\nA min-heap obeys the heap property that every parent is smaller than or equal to its children, so the smallest item is always at the root. Because the tree is complete, it is stored compactly in an array with no pointers. With zero-based indexing, the children of the node at index i sit at indices 2i + 1 and 2i + 2, and its parent sits at index (i - 1) divided by 2, rounded down.\n\nInserting an item places it at the end of the array and then sifts it up, swapping it with its parent while it is smaller than the parent, which takes O(log n) time. Extracting the minimum swaps the root with the last item, removes the last position, and sifts the new root down, also O(log n). Reading the minimum without removing it is O(1), and building a heap from n items can be done in O(n) time.\n\nHeaps power heapsort, which runs in O(n log n) time, and they are the structure behind Dijkstra's shortest path algorithm and behind finding the k largest items in a stream. A heap is not suitable for searching for an arbitrary value, which takes O(n), and it does not keep its items in fully sorted order, only the parent-child relationship.",
+   "bySize": {
+    "300": [
+     "679bab7c6348d27d94c3ad189afb3b359567d845",
+     "e514f3c44464373d781a62a8a233032af430aab4",
+     "defa14616df993d3f534ed0ac3c0fcb12e0f5a55",
+     "36b9350f80a41f7235824c3f449a2258893805f3",
+     "415263ac3b12ee86f7a98ffe8298f72b8db40208",
+     "7930090071930f44222fdfecab410036981359ab",
+     "8c8898b316b565b423f8102ea3401593f789d925",
+     "6c0dc8416b8cb0fcdfad2948f901b98b03f2ee4c"
+    ],
+    "600": [
+     "c19ba1f1d135131244666490419d802afd57c1c5",
+     "ed00c77b3179b80eebe648b8a022bc79aab4aff6",
+     "34afa10bdc21a4f7684ff4f815b4630972606638",
+     "bef0ef9a48f575376e7a95940c013d62f74a3de3"
+    ],
+    "900": [
+     "27f2692a607a7e4aa796d7528426a8632c1d70f3",
+     "4b312d084edef0ac1567a85623dbbbcbd833324d"
+    ],
+    "1500": [
+     "fbfe0adc7901db53b4bfa7546890cd7263f8ad5c"
+    ]
+   }
+  },
+  {
+   "course": "ds",
+   "title": "Graphs and traversal",
+   "text": "A graph consists of vertices, also called nodes, and edges that connect pairs of vertices. Edges can be directed, going one way only, or undirected, and they can carry weights such as distances or costs. Graphs model road maps, social networks, web links and dependencies between tasks.\n\nThere are two standard ways to store a graph. An adjacency list keeps, for each vertex, a list of its neighbours and uses O(V + E) space, which suits sparse graphs where most possible edges are missing. An adjacency matrix is a V by V table that records whether each pair is connected, uses O(V squared) space, and answers the question of whether a particular edge exists in O(1) time.\n\nBreadth-first search, or BFS, explores a graph level by level using a queue: it visits all neighbours of the start vertex, then all of their unvisited neighbours, and so on. In an unweighted graph, BFS finds the path with the fewest edges from the start to every other reachable vertex. It runs in O(V + E) time.\n\nDepth-first search, or DFS, follows one path as far as it can before backtracking, using recursion or an explicit stack. It is the basis for detecting cycles, finding connected components and producing a topological order of tasks that depend on one another, and it also runs in O(V + E) time. Both searches keep a set of visited vertices, because without one they would loop forever on a graph that contains a cycle.",
+   "bySize": {
+    "300": [
+     "26caf5ec024b82e1e41c164b10477f92fd94265a",
+     "4340f12d01260d41ff7b6c827d63f998db06448f",
+     "c62591c56c90725012a4e8b41cf2373baf303053",
+     "82afbd93be7f3d651d7070a3e2e7244d82382f54",
+     "b1ff61a942ccc2c49c253246e52bbbb113dcba73",
+     "a2b0a4db6c620938d022ae24e0efc963377e02bf",
+     "6381441650a69d68c5f35cbd7527b5c523ba70ab"
+    ],
+    "600": [
+     "26caf5ec024b82e1e41c164b10477f92fd94265a",
+     "c16f0f2f4b20cd10fe5ccf213e7bff76048149a9",
+     "01329689480dab3ae3d48cc93cd68e8ab93f8c4c",
+     "3389334580b2fbdc108971404038343255e996dc"
+    ],
+    "900": [
+     "07012c9066b6b3cec492e3761afe5f81b9d2cc14",
+     "3d6e34a07f733ec1ddafb3b769b684d8d4acf457"
+    ],
+    "1500": [
+     "82f050822a3cc234cec05e66aeec1589606ad181"
+    ]
+   }
+  },
+  {
+   "course": "net",
+   "title": "HTTP requests and responses",
+   "text": "HTTP is the request and response protocol the web runs on. A client, usually a browser, sends a request and the server answers with a response. A request consists of a request line holding the method, the path and the protocol version, followed by headers and an optional body. A response starts with a status line holding the status code, followed by headers and a body such as an HTML page or a JSON document.\n\nThe method says what the client wants to do. GET reads a resource and must not change anything on the server, which makes it safe. POST submits data and usually creates something, PUT replaces a resource completely, PATCH changes part of one, and DELETE removes it. A method is idempotent when repeating the same request has the same effect as sending it once, which is true for GET, PUT and DELETE but not for POST.\n\nHTTP is stateless, meaning each request is independent and the server keeps no memory of earlier requests from the same client. Applications that need to remember a user, such as a shopping cart or a login, add state on top with cookies. The server sends a cookie in a Set-Cookie header, and the browser returns it in a Cookie header on every later request to that site.\n\nThe Host header tells the server which website the request is for, which allows one machine to serve many domains. HTTP/1.1 keeps the connection open between requests so that it need not be rebuilt each time, and HTTP/2 goes further by multiplexing many requests over a single connection at the same time, instead of waiting for each response before sending the next request.",
+   "bySize": {
+    "300": [
+     "a3790f2ef4b4c1ee5a229a78be566d0013f68523",
+     "fc960f9b7e7079edc8cb53e665e6d944db29fae1",
+     "161432a16efb052aa743c539475d6fb32f91006f",
+     "9e8cab53bcb54db185032d2cfe8591a0364119d5",
+     "a7c4f48d0cd40e26fc62f3f4d9344d40531fb816",
+     "47ba83ee2362fc604ef920e6198f4d0bd697e65d",
+     "c9d58a55a87ba013f7b59ef3d855d6ca2dfdb29b",
+     "a39e6dc6c6de2482e6148007e08c61ce4d9ee7be"
+    ],
+    "600": [
+     "72fbc486d010371a52a3ffaf56707a3b8259d2f7",
+     "b8c15048b3133ef9db87a397eab8c1a101c6450c",
+     "38c814f864f7bf068b68e04bb99341e92b170dd1",
+     "3f2cecc875ecbd1dd42135b8ca972fb4e9572a0c"
+    ],
+    "900": [
+     "ef3839f5c78a930ce73c9638b0bac1d8e4c0010f",
+     "172225be38332341d75b6a04c0469085e81c96ba"
+    ],
+    "1500": [
+     "f11a8b11b8fc89136a8d194fe62e11322e4d26e1",
+     "3f2cecc875ecbd1dd42135b8ca972fb4e9572a0c"
+    ]
+   }
+  },
+  {
+   "course": "net",
+   "title": "TCP and UDP",
+   "text": "TCP and UDP are the two main transport protocols that carry data between programs on different machines. Both use port numbers to tell which program on a machine should receive the data, so a web server listens on port 80 or 443 while a mail server listens on a different port. They differ sharply in how much they promise.\n\nTCP is connection oriented and reliable. Before any data flows, the two sides perform a three-way handshake: the client sends SYN, the server answers with SYN-ACK, and the client replies with ACK. TCP then numbers the bytes it sends, the receiver acknowledges them, and anything not acknowledged is retransmitted, so the application receives every byte exactly once and in the original order.\n\nTCP also protects the network and the receiver. Flow control uses a window so that a fast sender does not overwhelm a slow receiver, and congestion control slows the sender down when it detects packet loss, which keeps the shared network from collapsing. These guarantees cost extra round trips and, when one packet is lost, later data must wait until it is retransmitted, a delay called head-of-line blocking.\n\nUDP is connectionless and makes no delivery promise: datagrams may be lost, duplicated or reordered, and there is no handshake, no retransmission and no congestion control. Because of its small overhead and low latency, UDP suits traffic where late data is useless, such as video calls, online games and DNS queries. The newer QUIC protocol, which carries HTTP/3, is built on top of UDP and adds its own reliability.",
+   "bySize": {
+    "300": [
+     "f32ebd9c6bb6d0653aa5f1c651ab372e97199716",
+     "50c777ec90537d7cd8bade71e373985cf860334f",
+     "8dc25cc2121055c55328ffcb8ceb43f7e7e7e1aa",
+     "5bc662c99f739031a313e5e9d206e45608aab9ce",
+     "471194b1f765398ed8754d8d7f6711b91b1fdaac",
+     "c2aa6c94f696425cd93834c4a4859fd0df3718d4",
+     "352b1fcc9a3cdac6a9dacbb10eadd2343a28b004",
+     "63425e314eba017e1490015a42280fd2dda5fab3"
+    ],
+    "600": [
+     "9010776cfca356fd756028784438764aab36679b",
+     "ee892a97743bb74ad46338569eedd5e6ebea7481",
+     "0cb92feac69b4984732afee4f6f1cc68211ed472",
+     "039a77df6ac48b5ad198a51f9bdb92a11e436176"
+    ],
+    "900": [
+     "08b202dca8c3a9c377de7fe4a8430c76437cfbb1",
+     "eefde678c244a256fe628e8f37b579f6eb214397"
+    ],
+    "1500": [
+     "cc989b7fd119f69a3a6ab9ac1b4d6c37b9159c3c",
+     "039a77df6ac48b5ad198a51f9bdb92a11e436176"
+    ]
+   }
+  },
+  {
+   "course": "net",
+   "title": "DNS",
+   "text": "The Domain Name System translates human-readable names such as example.com into the numeric IP addresses that computers use to reach each other. Without it, you would have to remember an address for every website. DNS is a distributed, hierarchical database, so no single server holds every name.\n\nThe hierarchy has three main levels. The root servers know where to find the servers for each top-level domain such as com or org. The top-level domain servers know which authoritative name servers are responsible for each domain registered under them. The authoritative name server for a domain holds the actual records and gives the final answer.\n\nWhen your computer needs an address, it asks a recursive resolver, usually run by your internet provider or a public service. The resolver walks the hierarchy on your behalf, asking a root server, then a top-level domain server, then the authoritative server, and returns the answer. It caches the result for the number of seconds given in the record's TTL, or time to live, so repeated lookups are answered immediately.\n\nRecords have types. An A record maps a name to an IPv4 address and an AAAA record maps it to an IPv6 address. A CNAME record makes one name an alias of another, an MX record names the mail servers for a domain, and a TXT record holds arbitrary text, often used to prove ownership of a domain. Because resolvers cache answers for the TTL, a changed record can take that long to reach everyone, which people call DNS propagation.",
+   "bySize": {
+    "300": [
+     "495d68c6051e725aed369563083f100c0481e303",
+     "f8ea642d8f88c04cf357d36056f239bae2d35da6",
+     "91df3e41dc6e1e033b8c9645218314b60152f25b",
+     "a40919804e7d48f0c1b6fb1a7d04e3f081f804f6",
+     "06516d3c34d9143237f728ad8aa15f54c6824c94",
+     "abd91090776caec554b4a5f8258e8013708a165e",
+     "c6a36d092a4941d9d34e39d58648662592c1fb69"
+    ],
+    "600": [
+     "495d68c6051e725aed369563083f100c0481e303",
+     "7b1df76c1af6d1b2c4d45dc823d2ac185fbd6ae3",
+     "f18b9000449490efd3941fa2e90c23e5d87622ea",
+     "173af15c4a2971b7a57fcdab2d0ec3e39c7afb4b"
+    ],
+    "900": [
+     "4ece96e599601b2455db6a29b876234a341e2a6b",
+     "4c5c56a6beac7b1dadf862c3fa328449d706065f"
+    ],
+    "1500": [
+     "06f71edd7e054dfa284402668dc3018cf6e756c8"
+    ]
+   }
+  },
+  {
+   "course": "net",
+   "title": "HTTPS and TLS",
+   "text": "HTTPS is HTTP carried inside a TLS connection, normally on port 443. TLS gives three guarantees. Confidentiality means that an eavesdropper on the network cannot read the traffic. Integrity means that any tampering with the data in transit is detected. Authentication means that the client can verify it is really talking to the server it intended, not an impostor.\n\nAuthentication relies on certificates. A server presents a certificate that binds its domain name to a public key and is signed by a certificate authority, or CA, that the browser already trusts. The browser checks that the signature chain leads to a trusted CA, that the certificate names the domain being visited, and that it has not expired. A failed check produces the browser warning page.\n\nThe TLS handshake sets up the keys. The client sends a hello listing the algorithms it supports, the server replies with its certificate, and the two sides use a key exchange to agree on a shared secret that an eavesdropper cannot derive. Both then derive session keys from that secret. Asymmetric cryptography is used only for this handshake, because it is slow.\n\nAfter the handshake, the bulk of the data is protected with fast symmetric encryption, such as AES, using the session keys. A server can also send the HSTS header, Strict-Transport-Security, which tells the browser to use HTTPS only for that site from then on, so that an attacker cannot trick a user into an unencrypted connection by downgrading to plain HTTP.",
+   "bySize": {
+    "300": [
+     "205410c86580185bf8f46bb5291b1f789d94477d",
+     "7474e6b7a0706d4f031c3da5c7cf18ce015aa13b",
+     "3945a95ccf69fe87cd4f18bfc39b2ae27d6e81f9",
+     "06c3eb5b636612d8ef4a7b521df50649d5e0241f",
+     "c6cbc840b3950587a09b0770cdc796c32793eb35",
+     "f842a20e1f4ac70cf86779f0d6b41283cc1e9346",
+     "12d8ba7a9b0986f5944d307d9f6d0713a52827bc",
+     "4e44ee0d55b5aea4f656de727cd89b7745239077"
+    ],
+    "600": [
+     "19a237cfd99bf41b42f00d7f9460a5111cf5e087",
+     "4de7cce6ba51517e5cfb607bcf444fb3d2b9f0e4",
+     "3df7519dd167a446babfb3a3b6eb2dd526c9dcfb",
+     "722aafd539b5fd41d043f73dfb096814c4501bf3"
+    ],
+    "900": [
+     "fb1f40351b69414cb5fc3928e49081dd7dc69d0b",
+     "059740ac547bedd0bfb6a222c065180b57df6dcd"
+    ],
+    "1500": [
+     "a88399210b2e836c5594334b9052d3835a989a29"
+    ]
+   }
+  },
+  {
+   "course": "net",
+   "title": "Caching and CDNs",
+   "text": "Caching stores a copy of a response so that later requests can be answered without contacting the origin server again. Browsers keep a cache, and so do shared proxies and content delivery networks. A cached response saves bandwidth and removes a network round trip, which makes pages load faster and reduces the load on the origin.\n\nThe server controls caching with the Cache-Control header. The max-age directive says how many seconds a response may be reused without asking again. The no-store directive forbids storing the response at all, which suits private data, while no-cache, despite its name, allows storing but requires the cache to revalidate with the server before each reuse.\n\nRevalidation avoids downloading an unchanged file. The server sends an ETag header, an identifier for the current version of the resource, and the client sends it back in an If-None-Match header on the next request. If the resource has not changed, the server answers with status 304 Not Modified and no body, and the client reuses its stored copy.\n\nA content delivery network, or CDN, is a set of servers placed in many locations that keep copies of your content close to users, so a visitor in another country is served from a nearby edge server instead of a distant origin. The hard part is invalidation, since stale copies may linger. A common solution is to put a version or a hash in the file name, so that changing a file changes its address and old cached copies are simply never requested again.",
+   "bySize": {
+    "300": [
+     "6bdd5ea6c5ad2da16510b1b991f859775d22cc69",
+     "40479205c748898b01927a019274fd376e61670a",
+     "d3f58afb43d463716f26b1647603fb298d5a254a",
+     "2f82abd7e3546f97e4ce28da780d09089cc28901",
+     "1a76fb567b8e486e8b40c945c7c545bcc856a0a2",
+     "937d31c52b6b0340912666266c142647f04d7574",
+     "927767f5376262c1bf9a20ba436e03eaa0dc27d5",
+     "205efb4e424562b6b3c0ec168e5de7ce31a97499"
+    ],
+    "600": [
+     "bd8e5424de3b1113990ea8a96f374ddd0ab79b5c",
+     "f82313e50d89986df80cd39085f6a489ade217e8",
+     "5e83e5a6e634424b893fb6928d02625d9fd6f4c5",
+     "03e2204a46b6c3acbeeb9ae310ba0eddb990ca27"
+    ],
+    "900": [
+     "798862e3c171c80cecc55da81d581428ff4c6263",
+     "bac6521d721e5c6ff2374060f82dd4ab30127f04"
+    ],
+    "1500": [
+     "f1a6478fe5b0321b11994c33f6f8ab63b3c968a4"
+    ]
+   }
+  },
+  {
+   "course": "net",
+   "title": "REST and status codes",
+   "text": "REST is a style for designing web APIs around resources, each identified by a URL such as a path for orders or for a single order. Clients act on resources with the standard HTTP methods, so the method says what to do and the URL says to what. A REST API is stateless: every request carries everything the server needs, such as an authentication token, so any server instance can handle it.\n\nThe status code in a response tells the client what happened, and the first digit gives the category. Codes starting with 2 mean success, with 200 OK for a normal result, 201 Created after a new resource is made, and 204 No Content when there is nothing to return. Codes starting with 3 mean redirection, such as 301 Moved Permanently, and codes starting with 4 mean the client made a mistake.\n\nAmong the client errors, 400 Bad Request means the request was malformed or failed validation, 401 Unauthorized means the client has not proven who it is, and 403 Forbidden means the server knows who the client is but does not allow the action. The code 404 Not Found means the resource does not exist, 409 Conflict means the request clashes with the current state, as with a duplicate, and 429 Too Many Requests tells the client it is being rate limited.\n\nCodes starting with 5 mean the server failed even though the request was valid, for example 500 Internal Server Error for an unexpected failure and 503 Service Unavailable when the server is overloaded or down for maintenance. Clients may safely retry idempotent requests after a 503, while a 4xx error usually means retrying the same request will fail again. Large collections are returned in pages, with the client asking for a page and a page size, instead of in one huge response.",
+   "bySize": {
+    "300": [
+     "7adf67f5642d21e6bf4a00dd354376e325afe193",
+     "1602e3200dab5699d00fd3dbf659254c5318ea1f",
+     "a2a590322977b16ef4cb49c79c61a699f7da8fae",
+     "6e641b193e4566c15ae0042fa379912823c6a150",
+     "d1371ddf0331a557cd717d360f9897ea5314f049",
+     "2ac275319d0e0cc0ea1e0f4ec13f6f9d39b3e70f",
+     "7782f930cc34293ea2be7ee9a9ee73932cac7407",
+     "62fb99bbacab82c1ed20b8436f698029d0df2e6a",
+     "141362a83432f4342ae7c3b82f8b49e6d8f42b44"
+    ],
+    "600": [
+     "33dc70c7a618921395471773e4b62195266f94eb",
+     "6d8a96f3bad568962cd5422ea1a022b6593c0e47",
+     "25b52a010f9010a9014428a04d0d93bbf5f52a65",
+     "8381bdda4ceb3f2476dc517d4766d60611718e89"
+    ],
+    "900": [
+     "820de1c78b3f306d9fbb08826cd7679f8b3a5bcd",
+     "25b52a010f9010a9014428a04d0d93bbf5f52a65",
+     "8381bdda4ceb3f2476dc517d4766d60611718e89"
+    ],
+    "1500": [
+     "9f51526083907d3e868bf8067135cfad407335f1",
+     "8381bdda4ceb3f2476dc517d4766d60611718e89"
+    ]
+   }
+  },
+  {
+   "course": "sql",
+   "title": "Selecting and filtering rows",
+   "text": "A SELECT statement names the columns to return, the table to read them from, and optionally a WHERE condition that keeps only the rows you want. Listing the columns you actually need is better than using SELECT star, because it transfers less data and keeps queries from breaking when someone adds a column to the table.\n\nThe WHERE clause supports comparison operators such as equals, less than and greater than, and the not-equal operator written as angle brackets. BETWEEN checks a range, IN checks membership in a list, and LIKE matches text patterns, where the percent sign stands for any number of characters and the underscore stands for exactly one. Conditions combine with AND and OR, and AND binds more tightly than OR, so mixed conditions need parentheses to say what you mean.\n\nNULL means that a value is unknown or missing, and it behaves differently from every other value. Any comparison with NULL, including equals NULL, evaluates to unknown rather than true, so a row is never returned by a condition such as column equals NULL. To find missing values you must write IS NULL, and to exclude them you write IS NOT NULL.\n\nORDER BY sorts the result, ascending by default and descending when you add DESC. LIMIT restricts how many rows come back, which is useful for paging through results, and DISTINCT removes duplicate rows from the output. Without an ORDER BY clause, the database makes no promise about the order of the rows it returns.",
+   "bySize": {
+    "300": [
+     "0331e557f41f9d49a883fbf98a4b0d0b1501c119",
+     "677656dd29e08c034ef772622d74e68586a6b5b1",
+     "e80a3758b8a924731a4a9dd8ac8c6f2f58e8ed9a",
+     "23150ea8c3206a519dcfd96aa694da45ceb73f92",
+     "f75e2a919c9b38806681ae3eef888dd1c8bf179d",
+     "2f9720a4a28eed4f0092678c0c88e2eb521780e3",
+     "37f08a15ba55de721ae04a7a5e14bd5713d1e2fb",
+     "eb80c4e5657c0be4c0ed5031b6f132db308c31f1"
+    ],
+    "600": [
+     "b071d962e1e590d6ce5819397e8aa50bbe14745b",
+     "6e48b57a7de51e2c43ba45f90cbc6329bf9bcf43",
+     "21f60b8971296fb869c2c0c2679a52d5e57477cb",
+     "5a57b7e9e055ea6c355f7a3a2054e42782b2c2eb"
+    ],
+    "900": [
+     "65843ee8e2374878079ab8b5b55368c9b89397ac",
+     "1c0ceaeccc2608403908ae4322c37f75b3010556"
+    ],
+    "1500": [
+     "b0602358f408f80eea3c9b0365842bb71d7bf98d"
+    ]
+   }
+  },
+  {
+   "course": "sql",
+   "title": "Joins",
+   "text": "A join combines rows from two tables based on a condition that relates them, usually a foreign key in one table that points to the primary key of another. The condition is written in an ON clause, for example matching orders.customer_id to customers.id. Giving tables short aliases keeps the query readable when the same column name appears in both.\n\nAn INNER JOIN returns only the rows that have a match in both tables, so a customer with no orders does not appear in the result. A LEFT JOIN returns every row from the left table and fills the columns from the right table with NULL when no match exists, which is the way to list customers together with their orders while still keeping customers who have none.\n\nA RIGHT JOIN is the mirror image of a LEFT JOIN and keeps every row of the right table, and a FULL OUTER JOIN keeps every row from both tables, filling in NULL on whichever side has no match. A CROSS JOIN pairs every row of one table with every row of the other and produces the cartesian product, so joining two tables of a thousand rows each yields a million rows.\n\nForgetting the ON condition, or writing one that does not relate the tables, silently produces that cartesian product and can make a query appear to hang. A self join joins a table to itself, using two aliases, and is how you relate rows within one table, for example an employee to the employee who manages them.",
+   "bySize": {
+    "300": [
+     "6b508dca7b6ecddfc5b5345826c754da435624af",
+     "9625a0e1957fdd8400db4f25a4daf172a2ae123e",
+     "06e563af206d073434c87139ea5397d969c89064",
+     "c61e6fa46d61d2c216d8b6fad0e8d2980aaddbc3",
+     "97f5b9d6ee96eb584a0bec35032bbb62fa2b4251",
+     "a5b9a1bc5685a293d35aab6cbc857978361a90a4",
+     "6d47c6c52f8bafe0c7c7745239a4eecf8e06c6d9",
+     "7d9dae121b6dbd4d4d0528ddeacdf3610781abf9"
+    ],
+    "600": [
+     "1e3caf7db2852c8c2b9b976984aa2d32a269ce06",
+     "73499cdb5de73477176c3ce270c2916cea62c973",
+     "c1e01457b147b33274634a01833c7247a1e9879b",
+     "b20983b6d2b63128e4a087ffd78071ac975b4eac"
+    ],
+    "900": [
+     "124435d26f844bad8155b584605b547d77bb174f",
+     "d9effd443394e06ac062a12ae6cde52b887956a6"
+    ],
+    "1500": [
+     "e88f93f5621d51f25ac7b8144d249b311bfde94b"
+    ]
+   }
+  },
+  {
+   "course": "sql",
+   "title": "Grouping and aggregates",
+   "text": "Aggregate functions collapse many rows into one value. COUNT returns the number of rows, SUM adds numbers, AVG computes the mean, and MIN and MAX return the smallest and largest value. COUNT star counts every row, while COUNT of a specific column counts only the rows where that column is not NULL, and the other aggregates ignore NULL values as well.\n\nGROUP BY splits the rows into groups that share the same values in the listed columns and applies the aggregate functions to each group separately, so grouping orders by customer and summing the amounts gives one total per customer. Every column in the SELECT list that is not inside an aggregate function must appear in the GROUP BY clause, otherwise the database cannot know which value to show for the group.\n\nWHERE and HAVING both filter, but at different moments. WHERE filters individual rows before any grouping happens, so it cannot refer to an aggregate. HAVING filters whole groups after the aggregates have been computed, which makes it the right place for a condition such as keeping only customers whose total is above one thousand.\n\nThe logical order in which a query is evaluated explains these rules: FROM and JOIN first, then WHERE, then GROUP BY, then HAVING, then SELECT, and finally ORDER BY and LIMIT. This is also why a column alias defined in the SELECT list cannot be used in the WHERE clause, because the alias does not exist yet when WHERE runs.",
+   "bySize": {
+    "300": [
+     "6a43bcf309c143c9bbe1f8bc9f5697926a40a132",
+     "0fc74f84287b6710dd99e5396087f61d5dea1878",
+     "acf96d2752f4fbb68d85b37047462b46d21080cc",
+     "6ed41770ebc9cf90ac8a2a56bc63ceba46f6afc0",
+     "87f921b27a8d4b9c92a9c87e7fe5d59433944079",
+     "a7eafa7ed7407ff1467fcffdd89ba88a85462b9b",
+     "a7a2d5eba3bd2273207b6c5d39ed8c9c8380d6ff",
+     "1c61710c67001b05133e1757a66ef185543f14f6"
+    ],
+    "600": [
+     "be5cea54ae6a0ba313954098210cdfb474c18b4f",
+     "f13a1568bf9ccba4a4434d6988999be85c941be1",
+     "66d408ee04053888eeea0b1b076fdcad3f454d64",
+     "4421b46cfe28b746116e082aed57a711415f40e4"
+    ],
+    "900": [
+     "7414c75b661ceb5a954f1a1ab48e9a3047f5eed8",
+     "d81e034a6d20155376f2a576a6bac2329c6c2db0"
+    ],
+    "1500": [
+     "c4229320e329ab0139a6e5d60a524d523691415e"
+    ]
+   }
+  },
+  {
+   "course": "sql",
+   "title": "Indexes",
+   "text": "An index is a separate data structure, most often a B-tree, that lets the database find rows by the value of a column without reading the whole table. Without an index on the searched column the database performs a sequential scan, checking every row, which takes time proportional to the table size. With an index, finding a row takes time proportional to the logarithm of the table size.\n\nIndexes are not free. Each index takes extra disk space, and every INSERT, UPDATE or DELETE must also update every index on the table, so a table with many indexes writes more slowly. Adding indexes therefore makes reads faster and writes slower, and you should create them for columns that appear often in WHERE conditions, join conditions and ORDER BY clauses, not for every column.\n\nA primary key is indexed automatically, and a composite index covers several columns in a fixed order. A composite index on last name and first name can serve a search on last name alone, or on both columns, but not a search on first name alone, which is known as the leftmost prefix rule. An index on a column with very few distinct values, such as a true or false flag, rarely helps because it does not narrow the search much.\n\nWrapping an indexed column in a function, for example filtering on LOWER of an email column, usually prevents the database from using the plain index on that column. The EXPLAIN command shows the plan the database chose, including whether it uses an index scan or a sequential scan, and it is the way to check that an index is actually being used.",
+   "bySize": {
+    "300": [
+     "6c800782579a0d228306a2ca783adf90537de296",
+     "25d2c0c62e66ae64d9b60cec2f4ff3902e47016f",
+     "67bde991b6385a50c599435ba18784668757c90f",
+     "acecb18ba3a126d53e23ab221635c3373b189fd0",
+     "aeb85db7a5bb4bba6992656b6e8b85a454bfff38",
+     "ae00e0ed85aab387b290613f3bf29f6b9203c94d",
+     "e2fc0ef15b6f79644fadf9833c5a2c6da38b91cc",
+     "fa4c20f3654d96b95bf5722afa895c525472309a"
+    ],
+    "600": [
+     "0127d6ffffe8b332a4df3048445bf4e142e81d95",
+     "4c95b56e12c2e19a33157ffb6895d3eb709f1a9f",
+     "7a4fb9294c95f84e95efbb2b6723982e4f1a2f33",
+     "c85b7a490662d71bc49bc71cf85cf287eb590bfb"
+    ],
+    "900": [
+     "b9ae2bd874e6b5835daec2c23fe967924a410d93",
+     "520f38a523f37a9a6581223f29945f0dc6dc34af"
+    ],
+    "1500": [
+     "9319d782333ab9eb58f49b51bb6dca9851537e30",
+     "c85b7a490662d71bc49bc71cf85cf287eb590bfb"
+    ]
+   }
+  },
+  {
+   "course": "sql",
+   "title": "Transactions and ACID",
+   "text": "A transaction groups several statements so that they either all take effect or none do. You start one with BEGIN, make it permanent with COMMIT, and undo everything with ROLLBACK. The classic example is a bank transfer, which subtracts money from one account and adds it to another, where a failure between the two steps must never leave the money missing.\n\nThe ACID properties describe what a reliable transaction system guarantees. Atomicity means all steps of a transaction happen or none do. Consistency means a transaction moves the database from one valid state to another and never violates constraints. Isolation means concurrent transactions do not see each other's unfinished work. Durability means that once a transaction is committed, its changes survive a crash.\n\nIsolation is configurable through isolation levels, which trade safety against speed. Read committed prevents dirty reads, where a transaction sees data another transaction has not yet committed. Repeatable read also prevents non-repeatable reads, where the same row read twice in one transaction returns different values. Serializable is the strictest level and also prevents phantom reads, where a repeated query returns new rows that another transaction inserted.\n\nDatabases implement durability with a write-ahead log: changes are first appended to a log on disk and only later written to the data files, so after a crash the database replays the log to recover committed work. When two transactions each wait for a lock the other holds, the result is a deadlock, and the database resolves it by aborting one of them.",
+   "bySize": {
+    "300": [
+     "7349b330c11aa598cc9f2954979c812cf2dc95bb",
+     "634be9855ef8188f6a3ea79d2a51ac050f23e155",
+     "742b08e99c5b036a1e67deb27c78088b8b99b32c",
+     "4a6091589c1ecd402f8786edf873deac0c6e2846",
+     "ddc4130097e29f70d372efb0c379414920e86aff",
+     "d9138967cdb6cbea12ccdedee3b114f6d57de41a",
+     "16b1f4ebfc13352d1b7865e9724c1d76af0d25d6",
+     "812a9865f4d5f0d452fcef1d9694ecbe9cf781d8"
+    ],
+    "600": [
+     "c1ba5b720f93e2a4110900a3ed0144452331ed76",
+     "295654580789c4ddb69ab251edcee183b306e9a8",
+     "ce168635cac8a9fd6554b4e88bddf983fd591d55",
+     "eaa826872f1fd0329aa948b5601351d5eeb4fbbb"
+    ],
+    "900": [
+     "6e0ebae829f181a9916b42e0658a5ba8c59dceeb",
+     "21a335213bd93265594420c4a444cff783fd25c2"
+    ],
+    "1500": [
+     "5e83f75343feffdce77b6df9e41a1f3c4c289781",
+     "eaa826872f1fd0329aa948b5601351d5eeb4fbbb"
+    ]
+   }
+  },
+  {
+   "course": "sql",
+   "title": "Normalization",
+   "text": "Normalization is the process of organizing tables so that each fact is stored in exactly one place. A table that repeats the same customer address on every order row wastes space and invites update anomalies, where changing the address in one row leaves the others stale, insertion anomalies, where you cannot record a customer without an order, and deletion anomalies, where deleting the last order erases the customer.\n\nFirst normal form requires that every column holds a single atomic value and that there are no repeating groups, so a column that stores a comma-separated list of phone numbers violates it. Second normal form applies to tables with a composite primary key and requires that every non-key column depends on the whole key, not on just a part of it.\n\nThird normal form additionally requires that non-key columns depend only on the key and not on another non-key column. If a table stores a zip code and a city, and the city is determined by the zip code, then the city depends on a non-key column, which is a transitive dependency, and the fix is to move zip codes and cities into their own table linked by a foreign key.\n\nNormalization has a cost, because answering a question may then need several joins. Teams sometimes denormalize on purpose, copying data into a table so that a frequent read becomes a single lookup, and accept the burden of keeping the copies in sync. Normalizing first and denormalizing only where measurements show a need is the usual advice.",
+   "bySize": {
+    "300": [
+     "297d45b1372bc9bb74a37169d11d32581bf94d53",
+     "d1eb163b856251b70e486f7ce0acf1b71e518ec6",
+     "9c2e528a4af1e595ee60410b6f6efc5562ea5889",
+     "08a98ca6cea2c75c2022a91133b14f86f6b07143",
+     "2df127415a4d674fea965ff0ac96b1b12ab7f538",
+     "d3128afec2600f4a79b76a31b2df32da3e50aeff",
+     "8989e2be5aaca7e2ec3dc8c8e2892617bdd48dbf",
+     "00e67924caee46e0f4bfbca3857489f049bf752e"
+    ],
+    "600": [
+     "518a5cbafc2b05b53676c0418bc80bfcb4342c9e",
+     "5a900010ed026027d66b3daf26672a11a29bb4f4",
+     "699396c9dbf27e05c01ca05cb2178d98e4f0e021",
+     "d713eb93804faa8204181606c361917460388b31"
+    ],
+    "900": [
+     "2092e38a0a4cdcdcaa9d51181574db1bba43ab8f",
+     "800dd2e5bc6606f845c0e1d1a426ddf9448d9588"
+    ],
+    "1500": [
+     "f3ad9f0cc7620e9a4425ad6e2eb4f4119b79f72a"
+    ]
+   }
+  }
+ ]
+}

@@ -2,6 +2,8 @@
 
 Predicts whether a student's **next** answer on a skill will be correct, from their quiz history. The LMS shows that probability as per-skill *mastery*.
 
+Retrieval for the study assistant is evaluated separately in [retrieval-eval/](retrieval-eval/README.md).
+
 This folder is the offline half: data preparation, features, training, evaluation, and the export of the trained model. The online half (evaluating the model inside the API) lives in `backend/src/mastery/`.
 
 ## Status
