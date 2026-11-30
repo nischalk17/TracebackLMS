@@ -8,6 +8,21 @@
     "log_n_overall",
     "has_history"
   ],
+  "modelFeatures": [
+    "log_n_skill",
+    "skill_rate",
+    "last_correct",
+    "recent_rate",
+    "overall_rate",
+    "log_n_overall",
+    "has_history",
+    "skill_difficulty"
+  ],
+  "difficultyConfig": {
+    "priorWeight": 10.0,
+    "minOtherStudents": 10,
+    "maxAnswersPerStudent": 5
+  },
   "cases": [
     {
       "skillHistory": [],
@@ -112,6 +127,127 @@
         0.6363636363636364,
         2.302585092994046,
         1.0
+      ]
+    }
+  ],
+  "difficultyCases": [
+    {
+      "otherStudents": 0,
+      "correct": 0,
+      "answers": 0,
+      "baseRate": 0.658,
+      "value": 0.658
+    },
+    {
+      "otherStudents": 9,
+      "correct": 40,
+      "answers": 45,
+      "baseRate": 0.658,
+      "value": 0.658
+    },
+    {
+      "otherStudents": 10,
+      "correct": 30,
+      "answers": 50,
+      "baseRate": 0.658,
+      "value": 0.6096666666666667
+    },
+    {
+      "otherStudents": 25,
+      "correct": 100,
+      "answers": 125,
+      "baseRate": 0.658,
+      "value": 0.7894814814814815
+    },
+    {
+      "otherStudents": 25,
+      "correct": 40,
+      "answers": 125,
+      "baseRate": 0.658,
+      "value": 0.34503703703703703
+    },
+    {
+      "otherStudents": 12,
+      "correct": 0,
+      "answers": 10,
+      "baseRate": 0.5,
+      "value": 0.25
+    }
+  ],
+  "modelCases": [
+    {
+      "skillHistory": [],
+      "overallHistory": [],
+      "difficulty": 0.658,
+      "features": [
+        0.0,
+        0.5,
+        0.0,
+        0.5,
+        0.5,
+        0.0,
+        0.0,
+        0.658
+      ]
+    },
+    {
+      "skillHistory": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "overallHistory": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      "difficulty": 0.7894814814814815,
+      "features": [
+        1.6094379124341003,
+        0.6666666666666666,
+        1.0,
+        0.6,
+        0.6666666666666666,
+        2.0794415416798357,
+        1.0,
+        0.7894814814814815
+      ]
+    },
+    {
+      "skillHistory": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "overallHistory": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "difficulty": 0.34503703703703703,
+      "features": [
+        1.9459101490553132,
+        0.75,
+        0.0,
+        0.6,
+        0.6363636363636364,
+        2.302585092994046,
+        1.0,
+        0.34503703703703703
       ]
     }
   ]

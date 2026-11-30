@@ -16,6 +16,22 @@ import numpy as np
 import pandas as pd
 
 K = 10.0  # pseudo-answers; larger = more cautious with small classes
+MIN_OTHER_STUDENTS = 10  # fewer other students than this: the feature is neutral (privacy guard)
+MAX_ANSWERS_PER_STUDENT = 5  # a quiz asks a few questions per skill; count each student's first 5
+
+
+def difficulty_value(
+    correct: float, answers: float, other_students: int, p0: float, k: float = K
+) -> float:
+    """The feature value the LMS computes for one skill from the class's OTHER students.
+
+    With fewer than MIN_OTHER_STUDENTS other students it is exactly the base rate p0 (the
+    neutral value), so a tiny class never exposes one classmate's answers. The same rule is
+    implemented in backend/src/mastery/mastery.features.ts and pinned by golden.json.
+    """
+    if other_students < MIN_OTHER_STUDENTS:
+        return p0
+    return (correct + k * p0) / (answers + k)
 
 
 def loso_difficulty(df: pd.DataFrame, p0: float, k: float = K) -> pd.Series:
@@ -46,19 +62,24 @@ def class_difficulty(
     p0: float,
     rng: np.random.Generator,
     k: float = K,
+    min_students: int = 1,
 ) -> dict[int, float]:
     """Difficulty per skill as an LMS class would estimate it.
 
     For each skill, a random class of at most n_students students who attempted it,
     counting only each student's first max_answers answers on the skill (a quiz asks a
     few questions per skill, a skill builder asks many). pool must be sorted by time
-    within each student (features.build_features does that).
+    within each student (features.build_features does that). Skills that fewer than
+    min_students students answered are left out, so map_difficulty gives them the base rate
+    (the LMS rule, difficulty_value).
     """
     rank = pool.groupby(["user_id", "skill_id"]).cumcount()
     early = pool[rank < max_answers]
     out: dict[int, float] = {}
     for skill, g in early.groupby("skill_id"):
         students = g["user_id"].unique()
+        if len(students) < min_students:
+            continue
         if len(students) > n_students:
             students = rng.choice(students, size=n_students, replace=False)
             g = g[g["user_id"].isin(set(students))]

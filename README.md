@@ -2,7 +2,7 @@
 
 *Find where it went wrong.*
 
-A learning platform for computer science. Instructors build skill-tagged courses and quizzes; students see where they are strong and where they need practice, and instructors see where a whole class is struggling. Built with React, NestJS and PostgreSQL, with role-based access, a documented REST API, a **knowledge-tracing model** trained on real student data (ASSISTments, held-out AUC 0.712) that powers per-skill mastery, and an **AI study assistant** that answers from a course's own lessons. See [Machine learning](#machine-learning).
+A learning platform for computer science. Instructors build skill-tagged courses and quizzes; students see where they are strong and where they need practice, and instructors see where a whole class is struggling. Built with React, NestJS and PostgreSQL, with role-based access, a documented REST API, a **knowledge-tracing model** trained on real student data (ASSISTments, held-out AUC 0.72) that powers per-skill mastery, and an **AI study assistant** that answers from a course's own lessons. See [Machine learning](#machine-learning).
 
 The name is the Python/JavaScript term for the report of where a program failed. Here it means the same thing for a learner: trace a wrong answer back to the skill behind it.
 
@@ -14,7 +14,7 @@ The name is the Python/JavaScript term for the report of where a program failed.
 - **Instructor analytics:** per course, enrolled students, average progress and unanswered questions.
 - **Admin:** a dashboard with platform stats, a searchable and paginated user list (change roles, delete users) and course moderation (unpublish, delete). Admins cannot change or delete themselves.
 - **Quizzes:** instructors build one multiple-choice quiz per course (passing score, 2-6 options per question); enrolled students take it, get an instant score and per-question feedback, and keep an attempt history. The answer key never reaches students. Each question has a skill tag, and every answer is logged per question (the data behind the planned mastery tracking). Editing a quiz keeps existing question ids, so a student's answer history survives edits.
-- **Mastery tracking:** students see predicted mastery per skill (weakest first, with early-estimate warnings); instructors see their class's weakest skills per course. The percentage comes from a logistic-regression model trained on public ASSISTments data, and the card says so with the dataset name and held-out AUC. A student with no history on a skill gets a smoothed-accuracy **estimate**, labeled as one. Method and limits: [Machine learning](#machine-learning) and [ml/README.md](ml/README.md).
+- **Mastery tracking:** students see predicted mastery per skill (weakest first, with early-estimate warnings); instructors see their class's weakest skills per course. The percentage comes from a logistic-regression model trained on public ASSISTments data, and the card says so with the dataset name and held-out AUC. Where at least 10 other students have answered a skill it also uses how the class does on it, and says so on that skill. A student with no history on a skill gets a smoothed-accuracy **estimate**, labeled as one. Method and limits: [Machine learning](#machine-learning) and [ml/README.md](ml/README.md).
 - **Study assistant ("Ask this course"):** answers a student's question using only the course's **text** lessons and lists the passages it used, marking which it cited. Lessons are split into passages, embedded with Google Gemini, stored in Postgres and searched by cosine similarity. The model is told to say "That is not covered in this course." instead of guessing, and lesson text is sent as data, not instructions. Access: enrolled students, the course's own instructor, admins. Limits: 10 questions per minute and 30 per user per day (configurable). Video and PDF lessons are not searched, and the UI says how many were skipped. It is off (hidden) unless `GEMINI_API_KEY` is set. Answers are AI-generated and can be wrong.
 - **Course Q&A:** enrolled students ask questions on a course; only that course's instructor can answer. Non-members get a 403.
 - **Access rules:** drafts are visible only to their owner and admins; lesson content stays hidden until the student enrolls (students keep access if a course is later unpublished).
@@ -147,7 +147,7 @@ Two features use ML. Both are described honestly here, including what is **not**
 ```mermaid
 flowchart LR
   A[ASSISTments 2009-2010<br/>public dataset] --> B[Clean: drop rows without a skill,<br/>one row per answer]
-  B --> C[Features from history only<br/>7 skill-agnostic features]
+  B --> C[8 features: the student's history<br/>plus how the class does on the skill]
   C --> D[Student-level split<br/>80% train / 20% test]
   D --> E[Baselines + logistic regression]
   E --> F[Metrics, plots, results.json]
@@ -157,7 +157,7 @@ flowchart LR
 
 **Data.** 283,105 answers from 4,163 students across 112 skills (public ASSISTments 2009-2010 "skill builder" set). The raw file is never committed.
 
-**Features (all computed from earlier answers only).** The model never sees a skill id, because the dataset's ids do not exist in the LMS. That is what lets it apply to skills it has never seen.
+**Features.** Seven are computed from the student's earlier answers only; the eighth is how *other* students do on the skill. The model never sees a skill id, because the dataset's ids do not exist in the LMS. That is what lets it apply to skills it has never seen.
 
 | Feature | Meaning |
 |---|---|
@@ -167,8 +167,9 @@ flowchart LR
 | `recent_rate` | Smoothed accuracy over the last 3 answers on this skill |
 | `log_n_skill`, `log_n_overall` | log(1 + number of previous answers) on the skill / overall |
 | `has_history` | Whether the student has tried this skill before |
+| `skill_difficulty` | How other students in the course do on this skill (smoothed; neutral with fewer than 10 other students; never includes the student being scored) |
 
-Accuracies are smoothed toward 0.5 with weight 2, so one lucky answer does not read as 100%.
+Accuracies are smoothed toward 0.5 with weight 2, so one lucky answer does not read as 100%. Skill difficulty is smoothed toward the base rate with weight 10.
 
 **Evaluation.** Students are split into train and test sets, so no student appears in both (3,330 train, 833 test students, 57,213 test answers). Splitting by row would leak a student's habits into the test set and inflate every number.
 
@@ -177,9 +178,10 @@ Accuracies are smoothed toward 0.5 with weight 2, so one lucky answer does not r
 | Majority class | 0.500 (0.500 to 0.500) | 0.658 | 0.643 | 0.225 |
 | Overall-accuracy heuristic | 0.673 (0.669 to 0.678) | 0.693 | 0.595 | 0.203 |
 | Skill-accuracy heuristic | 0.689 (0.685 to 0.694) | 0.684 | 0.613 | 0.212 |
-| **Logistic regression (shipped)** | 0.712 (0.707 to 0.717) | 0.714 | 0.571 | 0.193 |
+| Logistic regression, history only | 0.712 (0.707 to 0.717) | 0.714 | 0.571 | 0.193 |
+| **Logistic regression + skill difficulty (shipped)** | 0.724 (0.719 to 0.727) | 0.717 | 0.564 | 0.190 |
 
-AUC intervals come from a 200-sample bootstrap over the test answers. Lower log loss and Brier are better.
+AUC intervals come from a 200-sample bootstrap over the test answers. Lower log loss and Brier are better. The shipped row scores test students the way the LMS would see them: skill difficulty comes from a random class of 30 students per skill (first 5 answers each, neutral below 10 students), the interval is for one such class, and the mean AUC over 3 random classes is 0.723. With difficulty from all training students (best case) the AUC is 0.726.
 
 ![AUC by model](ml/knowledge-tracing/results/model_comparison.png)
 
@@ -187,18 +189,19 @@ AUC intervals come from a 200-sample bootstrap over the test answers. Lower log 
 |---|---|
 | ![ROC curve on held-out students](ml/knowledge-tracing/results/roc.png) | ![Calibration plot](ml/knowledge-tracing/results/calibration.png) |
 
-**How to read this.** The model ranks answers better than every baseline, and its interval does not overlap the best baseline's, so the gain is real. It is also modest: 0.712 against 0.689 for "just use the student's accuracy on this skill". Calibration (do 70% predictions come true 70% of the time?) is close to the diagonal, which matters because the UI shows a percentage to a student. The lowest-probability decile is slightly over-confident (0.29 predicted, 0.25 observed). The largest coefficients are `overall_rate` and `skill_rate`: how the student does in general and on this skill predict most of the outcome.
+**How to read this.** The model ranks answers better than every baseline, and its interval does not overlap the best baseline's, so the gain is real. It is also modest: 0.724 against 0.689 for "just use the student's accuracy on this skill", and 0.712 for the same model without the class feature. In 5-fold cross-validation the class feature adds +0.009 AUC (the conservative figure; this single split shows +0.012). Calibration (do 70% predictions come true 70% of the time?) is close to the diagonal, which matters because the UI shows a percentage to a student. The lowest-probability decile is slightly over-confident (0.26 predicted, 0.23 observed). The largest coefficients are `overall_rate`, `skill_difficulty` and `skill_rate`: how the student does in general, how hard the class finds the skill, and how the student does on it.
 
-**How it ships.** Logistic regression is a dot product plus a sigmoid, so the trained coefficients are exported to `backend/src/mastery/mastery-model.ts` and evaluated inside the API (no Python service, no cold start). The Python and TypeScript feature code are pinned to the same numbers by a shared golden file and tests. If no model is loaded, or a student has no history, the API falls back to a smoothed accuracy and the UI labels it an **estimate**.
+**How it ships.** Logistic regression is a dot product plus a sigmoid, so the trained coefficients are exported to `backend/src/mastery/mastery-model.ts` and evaluated inside the API (no Python service, no cold start). The API also runs one grouped query for the other students' answers on each skill (first 5 answers per student, the scored student excluded, aggregates only). The Python and TypeScript feature code are pinned to the same numbers by a shared golden file and tests. If no model is loaded, or a student has no history, the API falls back to a smoothed accuracy and the UI labels it an **estimate**; with fewer than 10 other students on a skill the class feature is neutral.
 
 **Does a neural network help?** Not enough to ship. A skill-agnostic GRU was compared with logistic regression in 5-fold cross-validation over students: 0.720 against 0.714 AUC. It won every fold but by only +0.0059 on average, below the 0.01 bar set before the run, so the simpler model stays. The classic skill-id DKT reaches 0.747 but needs skill ids the LMS does not have. An exploratory follow-up suggests much of that lead is just knowing which skill is asked. Full tables, chart and caveats: [ml/README.md](ml/README.md#sequence-models-and-cross-validation).
 
 ![Cross-validated AUC by model](ml/knowledge-tracing/results/cv_comparison.png)
 
-**A cheaper idea that did help.** One extra feature, how *other* students do on the skill, was tested the same way (5-fold CV, a rule fixed beforehand, difficulty estimated from simulated classes of 10, 30 and 100 students so it mimics a real LMS). With a class of 30 it gains +0.0091 AUC and improves log loss in every fold; a class of 10 gains little. It passed its rule but is **not integrated yet**. Details and caveats: [ml/README.md](ml/README.md#skill-difficulty-feature-experiment).
+**A cheaper idea that did help, and shipped.** One extra feature, how *other* students do on the skill, was tested the same way (5-fold CV, a rule fixed beforehand, difficulty estimated from simulated classes of 10, 30 and 100 students so it mimics a real LMS). With a class of 30 it gains +0.0091 AUC and improves log loss in every fold; a class of 10 gains little, so the LMS only uses it when at least 10 other students have answered the skill. Details, caveats and the integration notes: [ml/README.md](ml/README.md#skill-difficulty-feature-experiment).
 
 **Limits.**
 - ASSISTments is school math; the LMS teaches computer science. The model learns how history predicts the next answer, not subject content. It has **not** been validated on LMS data.
+- A student's mastery now depends on classmates' aggregate answers where at least 10 others have answered the skill; small courses fall back to a neutral value, and real cohorts may differ from the simulated classes used to evaluate it.
 - One dataset. Cross-validation gives an error bar (logistic regression 0.714 +- 0.004 across 5 folds), but there is no second dataset.
 - The seeded demo learners (`Simulated Learner NN`) are synthetic. Their numbers show that the screens work, not that the model is accurate.
 
@@ -315,7 +318,7 @@ Planned in this order, one branch per step, each merged and deployable on its ow
 | Step | What | Status |
 |---|---|---|
 | 1. Foundations | Log every quiz answer per question with a skill tag, so there is real data to learn from | Done |
-| 2. Knowledge tracing | Predict the chance a student answers the next question correctly; show per-skill mastery to students and the class's weakest skills to instructors. Trained on real ASSISTments data (held-out AUC 0.712 vs 0.689 for the best baseline; 5-fold CV 0.714) and shipped; a GRU was tried and not shipped; not validated on LMS data. See [Machine learning](#machine-learning) | Done |
+| 2. Knowledge tracing | Predict the chance a student answers the next question correctly; show per-skill mastery to students and the class's weakest skills to instructors. Trained on real ASSISTments data (held-out AUC 0.723 vs 0.689 for the best baseline) with a class-based skill-difficulty feature (+0.009 AUC in 5-fold CV) and shipped; a GRU was tried and not shipped; not validated on LMS data. See [Machine learning](#machine-learning) | Done |
 | 3. UI refresh | A calmer, more distinctive visual identity: a defined colour palette as design tokens, readable typography, no template-style gradients or glass effects, accessible contrast in light and dark mode. See [Design](#design) | Done |
 | 4. Course study assistant | An "ask this course" assistant that answers only from the course's own lessons and cites them (Gemini free tier). Built and tested with a fake model plus one live run; the planned retrieval evaluation (Recall@k, MRR across embedding models and chunk sizes) is **not** done, so no retrieval-quality numbers are claimed | Built, evaluation pending |
 
@@ -324,7 +327,7 @@ Evaluated and deliberately left out for now: at-risk student prediction, similar
 ## What I'd do next
 
 - Evaluate retrieval for the study assistant: a hand-written question set with a gold passage per question, then Recall@k and MRR across embedding models and chunk sizes.
-- Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and integrate the skill-difficulty feature that passed its offline test.
+- Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and re-check the skill-difficulty feature and its 10-student minimum on real cohorts.
 - Index PDF and video lessons for the study assistant (needs safe fetching: block private addresses, cap size and time).
 - Refresh tokens in httpOnly cookies instead of a token in localStorage (needs `SameSite=None` cookies and CSRF handling because the web app and API live on different domains).
 - File uploads for PDFs and thumbnails (needs external object storage; free hosts have ephemeral disks).

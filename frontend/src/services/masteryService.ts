@@ -8,6 +8,8 @@ export interface SkillMastery {
   mastery: number;
   method: "model" | "estimate";
   confidence: "low" | "medium" | "high";
+  /** True when how the rest of the class does on this skill fed into the number. */
+  usesClassData: boolean;
 }
 
 export interface MasteryReport {

@@ -24,7 +24,7 @@ BARS = [
     ("majority_class", "Majority\nclass", "cv", True),
     ("overall_accuracy_heuristic", "Overall\naccuracy", "cv", True),
     ("skill_accuracy_heuristic", "Skill\naccuracy", "cv", True),
-    ("logistic_regression", "Logistic\n(shipped)", "cv", True),
+    ("logistic_regression", "Logistic\n(history only)", "cv", True),
     ("gru_skill_agnostic", "GRU\n(no skill ids)", "cv", True),
     ("logistic_plus_skill_difficulty", "Logistic +\nskill difficulty", "abl", False),
     ("logistic_plus_skill_onehot", "Logistic +\nskill one-hot", "abl", False),

@@ -56,7 +56,7 @@ const MasterySection = ({
         <CardTitle className="text-xl">Your mastery</CardTitle>
         <CardDescription>
           {report.method === "model" && report.model
-            ? `Predicted chance of answering the next question correctly, from a model trained on ${report.model.dataset} (held-out AUC ${report.model.heldOutAuc.toFixed(2)}).`
+            ? `Predicted chance of answering the next question correctly, from a model trained on ${report.model.dataset} (held-out AUC ${report.model.heldOutAuc.toFixed(2)}).${report.skills.some((s) => s.usesClassData) ? " Where enough classmates have answered, it also uses how they do on the skill." : ""}`
             : "Estimated chance of answering the next question correctly, from your quiz accuracy so far."}
         </CardDescription>
       </CardHeader>
@@ -92,6 +92,8 @@ const MasterySection = ({
               </div>
               <p className="text-xs text-muted-foreground">
                 {s.correct} of {s.attempts} answers correct
+                {s.usesClassData &&
+                  " · adjusted for how your class does on this skill"}
               </p>
             </div>
           );

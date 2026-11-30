@@ -1,4 +1,4 @@
-import type { MasteryModel } from './mastery.model';
+import type { DifficultyConfig, MasteryModel } from './mastery.model';
 
 /**
  * Pure functions, mirrored from ml/knowledge-tracing/features.py. A shared
@@ -23,6 +23,34 @@ const DEFAULTS: FeatureConfig = {
   recentWindow: DEFAULT_RECENT_WINDOW,
 };
 
+/** Answers of the OTHER students in the course on one skill (each student's first N). */
+export interface ClassStats {
+  students: number;
+  correct: number;
+  answers: number;
+}
+
+/**
+ * Skill difficulty = how other students do on the skill, smoothed toward the base
+ * rate. With fewer than minOtherStudents other students it is exactly the base rate
+ * (neutral), so a small class never exposes one classmate's answers.
+ * Mirrors difficulty.difficulty_value in Python; pinned by golden.json.
+ */
+export function classDifficulty(
+  stats: ClassStats | undefined,
+  cfg: DifficultyConfig,
+): { value: number; used: boolean } {
+  if (!stats || stats.students < cfg.minOtherStudents) {
+    return { value: cfg.baseRate, used: false };
+  }
+  return {
+    value:
+      (stats.correct + cfg.priorWeight * cfg.baseRate) /
+      (stats.answers + cfg.priorWeight),
+    used: true,
+  };
+}
+
 export function smooth(
   correct: number,
   total: number,
@@ -36,19 +64,22 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 /**
  * Features for predicting the NEXT answer. Order matches the model's
  * `features` array: log_n_skill, skill_rate, last_correct, recent_rate,
- * overall_rate, log_n_overall, has_history.
+ * overall_rate, log_n_overall, has_history, and (when `difficulty` is given)
+ * skill_difficulty as the 8th.
  *
  * @param skillHistory this student's answers (1 = correct) on the skill, oldest first
  * @param overall      all of the student's answers in the course, oldest first
+ * @param difficulty   classDifficulty(...).value for the skill, if the model uses it
  */
 export function nextStepFeatures(
   skillHistory: number[],
   overall: number[],
   cfg: FeatureConfig = DEFAULTS,
+  difficulty?: number,
 ): number[] {
   const n = skillHistory.length;
   const recent = skillHistory.slice(-cfg.recentWindow);
-  return [
+  const features = [
     Math.log1p(n),
     smooth(sum(skillHistory), n, cfg),
     n ? skillHistory[n - 1] : 0,
@@ -57,6 +88,8 @@ export function nextStepFeatures(
     Math.log1p(overall.length),
     n ? 1 : 0,
   ];
+  if (difficulty !== undefined) features.push(difficulty);
+  return features;
 }
 
 const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
@@ -91,6 +124,8 @@ export interface SkillMastery {
   /** "model" = trained logistic regression, "estimate" = smoothed accuracy. */
   method: 'model' | 'estimate';
   confidence: Confidence;
+  /** True when how the rest of the class does on this skill fed into the number. */
+  usesClassData: boolean;
 }
 
 export interface ResponseRow {
@@ -101,11 +136,13 @@ export interface ResponseRow {
 /**
  * Computes mastery per skill from a student's responses in ONE course,
  * ordered oldest first. Uses the trained model when one is shipped,
- * otherwise a smoothed accuracy estimate.
+ * otherwise a smoothed accuracy estimate. `classStats` holds the OTHER students'
+ * answers per skill (never the student's own) for models that use difficulty.
  */
 export function computeMastery(
   rows: ResponseRow[],
   model: MasteryModel | null,
+  classStats?: Map<string, ClassStats>,
 ): SkillMastery[] {
   const overall = rows.map((r) => (r.correct ? 1 : 0));
   const bySkill = new Map<string, number[]>();
@@ -119,8 +156,14 @@ export function computeMastery(
   return [...bySkill.entries()]
     .map(([skill, history]) => {
       const correct = sum(history);
+      const difficulty = model?.difficulty
+        ? classDifficulty(classStats?.get(skill), model.difficulty)
+        : undefined;
       const mastery = model
-        ? predict(model, nextStepFeatures(history, overall, cfg))
+        ? predict(
+            model,
+            nextStepFeatures(history, overall, cfg, difficulty?.value),
+          )
         : smooth(correct, history.length, cfg);
       return {
         skill,
@@ -129,6 +172,7 @@ export function computeMastery(
         mastery: Math.round(mastery * 1000) / 1000,
         method: model ? ('model' as const) : ('estimate' as const),
         confidence: confidenceFor(history.length),
+        usesClassData: difficulty?.used ?? false,
       };
     })
     .sort((a, b) => a.mastery - b.mastery || a.skill.localeCompare(b.skill));

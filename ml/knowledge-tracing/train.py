@@ -12,7 +12,13 @@ Models compared on a STUDENT-level train/test split (no student appears in both)
     1. majority class                (floor)
     2. overall accuracy heuristic    (student's running accuracy, no skill info)
     3. skill accuracy heuristic      (running accuracy on the skill being asked)
-    4. logistic regression           (all skill-agnostic features)
+    4. logistic regression, history features only      (the previous shipped model)
+    5. logistic regression + skill difficulty          (the shipped model)
+
+Skill difficulty = how OTHER students do on the skill. It is trained leave-one-student-out
+and reported the way the LMS would see it: difficulty from a random class of
+CLASS_SIZE students (first MAX_ANSWERS_PER_STUDENT answers each, neutral below
+MIN_OTHER_STUDENTS), mean of DRAWS draws. The best case (all training students) is also reported.
 """
 
 from __future__ import annotations
@@ -30,7 +36,23 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import sklearn  # noqa: E402
-from features import FEATURES, PRIOR, PRIOR_WEIGHT, RECENT_WINDOW, build_features  # noqa: E402
+from difficulty import (  # noqa: E402
+    MAX_ANSWERS_PER_STUDENT,
+    MIN_OTHER_STUDENTS,
+    K,
+    class_difficulty,
+    loso_difficulty,
+    map_difficulty,
+    pool_difficulty,
+)
+from features import (  # noqa: E402
+    FEATURES,
+    MODEL_FEATURES,
+    PRIOR,
+    PRIOR_WEIGHT,
+    RECENT_WINDOW,
+    build_features,
+)
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 from sklearn.metrics import (  # noqa: E402
     accuracy_score,
@@ -60,6 +82,20 @@ def load_assistments(path: Path) -> pd.DataFrame:
     df = df[df["correct"].isin([0, 1])]
     df["skill_id"] = df["skill_id"].astype(int)
     return df.reset_index(drop=True)
+
+
+CLASS_SIZE = 30
+DRAWS = 3
+
+
+def plain_metrics(y: np.ndarray, p: np.ndarray) -> dict:
+    p = np.clip(p, 1e-6, 1 - 1e-6)
+    return {
+        "auc": float(roc_auc_score(y, p)),
+        "accuracy": float(accuracy_score(y, p >= 0.5)),
+        "log_loss": float(log_loss(y, p)),
+        "brier": float(brier_score_loss(y, p)),
+    }
 
 
 def metrics(y: np.ndarray, p: np.ndarray, rng: np.random.Generator) -> dict:
@@ -134,9 +170,41 @@ def main() -> int:
     y_train, y_test = train["correct"].to_numpy(), test["correct"].to_numpy()
     assert set(train["user_id"]).isdisjoint(test["user_id"]), "student leaked across split"
 
-    scaler = StandardScaler().fit(train[FEATURES])
-    clf = LogisticRegression(max_iter=1000).fit(scaler.transform(train[FEATURES]), y_train)
-    p_model = clf.predict_proba(scaler.transform(test[FEATURES]))[:, 1]
+    # previous shipped model: the 7 history features only
+    scaler7 = StandardScaler().fit(train[FEATURES])
+    clf7 = LogisticRegression(max_iter=1000).fit(scaler7.transform(train[FEATURES]), y_train)
+    p_history = clf7.predict_proba(scaler7.transform(test[FEATURES]))[:, 1]
+
+    # shipped model: + skill difficulty, trained on leave-one-student-out difficulty
+    p0 = float(y_train.mean())
+    train_r, test_r = train.reset_index(drop=True), test.reset_index(drop=True)
+    x_train = np.column_stack(
+        [train_r[FEATURES].to_numpy(), loso_difficulty(train_r, p0).to_numpy()]
+    )
+    scaler = StandardScaler().fit(x_train)
+    clf = LogisticRegression(max_iter=1000).fit(scaler.transform(x_train), y_train)
+
+    def predict_with(table: dict) -> np.ndarray:
+        x = np.column_stack([test_r[FEATURES].to_numpy(), map_difficulty(test_r, table, p0)])
+        return clf.predict_proba(scaler.transform(x))[:, 1]
+
+    p_best_case = predict_with(pool_difficulty(train_r, p0))
+    p_draws = [
+        predict_with(
+            class_difficulty(
+                train_r,
+                CLASS_SIZE,
+                MAX_ANSWERS_PER_STUDENT,
+                p0,
+                np.random.default_rng(args.seed + 1000 + d),
+                min_students=MIN_OTHER_STUDENTS,
+            )
+        )
+        for d in range(DRAWS)
+    ]
+    p_model = p_draws[0]  # the shipped model as the LMS would see it (class of CLASS_SIZE)
+    draw_metrics = [plain_metrics(y_test, p) for p in p_draws]
+    held_out = {k: float(np.mean([m[k] for m in draw_metrics])) for k in draw_metrics[0]}
 
     # Majority class: always predict the more common training label. Constant
     # scores carry no ranking information, so AUC is 0.5 by definition.
@@ -153,7 +221,9 @@ def main() -> int:
         },
         "overall_accuracy_heuristic": metrics(y_test, test["overall_rate"].to_numpy(), rng),
         "skill_accuracy_heuristic": metrics(y_test, test["skill_rate"].to_numpy(), rng),
-        "logistic_regression": metrics(y_test, p_model, rng),
+        "logistic_regression": metrics(y_test, p_history, rng),
+        "logistic_regression_skill_difficulty": metrics(y_test, p_model, rng),
+        "logistic_regression_skill_difficulty_best_case": metrics(y_test, p_best_case, rng),
     }
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -169,8 +239,17 @@ def main() -> int:
         "base_rate_correct": float(data["correct"].mean()),
         "split": {"kind": "student-level", "test_size": args.test_size, "seed": args.seed},
         "models": results,
-        "calibration_logistic_regression": calibration_table(y_test, p_model),
-        "coefficients": dict(zip(FEATURES, map(float, clf.coef_[0]), strict=True)),
+        "skill_difficulty": {
+            "smoothing_pseudo_answers": K,
+            "evaluated_with": f"a random class of {CLASS_SIZE} students per skill, first "
+            f"{MAX_ANSWERS_PER_STUDENT} answers each, neutral below {MIN_OTHER_STUDENTS} students",
+            "draws": DRAWS,
+            "mean_over_draws": held_out,
+            "auc_per_draw": [m["auc"] for m in draw_metrics],
+        },
+        "calibration_shipped_model": calibration_table(y_test, p_model),
+        "coefficients": dict(zip(MODEL_FEATURES, map(float, clf.coef_[0]), strict=True)),
+        "coefficients_history_only": dict(zip(FEATURES, map(float, clf7.coef_[0]), strict=True)),
         "environment": {
             "python": platform.python_version(),
             "numpy": np.__version__,
@@ -182,8 +261,11 @@ def main() -> int:
 
     fpr, tpr, _ = roc_curve(y_test, p_model)
     plt.figure(figsize=(4.5, 4.5))
-    auc = results["logistic_regression"]["auc"]
-    plt.plot(fpr, tpr, label=f"logistic regression (AUC {auc:.3f})")
+    auc = results["logistic_regression_skill_difficulty"]["auc"]
+    plt.plot(fpr, tpr, label=f"shipped model (AUC {auc:.3f})")
+    fpr7, tpr7, _ = roc_curve(y_test, p_history)
+    auc7 = results["logistic_regression"]["auc"]
+    plt.plot(fpr7, tpr7, color="#9aa5a0", label=f"history features only (AUC {auc7:.3f})")
     plt.plot([0, 1], [0, 1], "--", color="grey", label="chance")
     plt.xlabel("False positive rate")
     plt.ylabel("True positive rate")
@@ -193,7 +275,7 @@ def main() -> int:
     plt.savefig(args.out / "roc.png", dpi=150)
     plt.close()
 
-    cal = report["calibration_logistic_regression"]
+    cal = report["calibration_shipped_model"]
     plt.figure(figsize=(4.5, 4.5))
     plt.plot([c["mean_predicted"] for c in cal], [c["observed_rate"] for c in cal], "o-")
     plt.plot([0, 1], [0, 1], "--", color="grey")
@@ -208,8 +290,8 @@ def main() -> int:
         export_ts(
             args.export_ts,
             {
-                "version": 1,
-                "features": FEATURES,
+                "version": 2,
+                "features": MODEL_FEATURES,
                 "mean": [float(x) for x in scaler.mean_],
                 "scale": [float(x) for x in scaler.scale_],
                 "coef": [float(x) for x in clf.coef_[0]],
@@ -217,14 +299,22 @@ def main() -> int:
                 "prior": PRIOR,
                 "priorWeight": PRIOR_WEIGHT,
                 "recentWindow": RECENT_WINDOW,
+                "difficulty": {
+                    "priorWeight": K,
+                    "baseRate": p0,
+                    "minOtherStudents": MIN_OTHER_STUDENTS,
+                    "maxAnswersPerStudent": MAX_ANSWERS_PER_STUDENT,
+                },
                 "trainedOn": {
                     "dataset": source,
                     "rows": report["rows"],
                     "students": report["students"],
                 },
                 "heldOut": {
-                    "auc": results["logistic_regression"]["auc"],
-                    "accuracy": results["logistic_regression"]["accuracy"],
+                    "auc": held_out["auc"],
+                    "accuracy": held_out["accuracy"],
+                    "evaluatedWith": f"skill difficulty from a class of {CLASS_SIZE} students "
+                    f"(mean of {DRAWS} draws)",
                 },
             },
         )

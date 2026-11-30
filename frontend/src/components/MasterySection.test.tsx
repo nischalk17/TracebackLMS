@@ -13,8 +13,8 @@ const report = (over: Partial<MasteryReport> = {}): MasteryReport => ({
   model: null,
   totalAnswers: 9,
   skills: [
-    { skill: 'Generics', attempts: 2, correct: 0, mastery: 0.25, method: 'estimate', confidence: 'low' },
-    { skill: 'Interfaces', attempts: 6, correct: 5, mastery: 0.75, method: 'estimate', confidence: 'medium' },
+    { skill: 'Generics', attempts: 2, correct: 0, mastery: 0.25, method: 'estimate', confidence: 'low', usesClassData: false },
+    { skill: 'Interfaces', attempts: 6, correct: 5, mastery: 0.75, method: 'estimate', confidence: 'medium', usesClassData: false },
   ],
   ...over,
 });
@@ -41,6 +41,24 @@ describe('MasterySection', () => {
     );
     render(<MasterySection courseId="c1" />);
     expect(await screen.findByText(/trained on assistments \(held-out AUC 0\.74\)/)).toBeInTheDocument();
+  });
+
+  it('says when class data was used, and only for those skills', async () => {
+    const base = report({ method: 'model', model: { dataset: 'assistments', heldOutAuc: 0.72 } });
+    base.skills[1] = { ...base.skills[1], method: 'model', usesClassData: true };
+    vi.mocked(masteryService.mine).mockResolvedValue(base);
+    render(<MasterySection courseId="c1" />);
+    expect(await screen.findByText(/it also uses how they do on the skill/)).toBeInTheDocument();
+    expect(screen.getAllByText(/adjusted for how your class does on this skill/)).toHaveLength(1);
+  });
+
+  it('does not mention classmates when none of the numbers used them', async () => {
+    vi.mocked(masteryService.mine).mockResolvedValue(
+      report({ method: 'model', model: { dataset: 'assistments', heldOutAuc: 0.72 } })
+    );
+    render(<MasterySection courseId="c1" />);
+    await screen.findByText('Generics');
+    expect(screen.queryByText(/classmates|your class/)).not.toBeInTheDocument();
   });
 
   it('renders nothing before the student has answered any question', async () => {

@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from features import FEATURES, build_features, next_step_features
+from difficulty import MIN_OTHER_STUDENTS, difficulty_value
+from features import FEATURES, MODEL_FEATURES, build_features, next_step_features
 from synthetic import simulate
 
 HERE = Path(__file__).parent
@@ -77,6 +78,33 @@ def test_golden_file_matches_current_implementation():
         )
 
 
+def test_golden_difficulty_and_model_cases_match_current_implementation():
+    golden = json.loads((HERE / "golden.json").read_text())
+    assert golden["modelFeatures"] == MODEL_FEATURES
+    assert golden["difficultyConfig"]["minOtherStudents"] == MIN_OTHER_STUDENTS
+    for c in golden["difficultyCases"]:
+        got = difficulty_value(c["correct"], c["answers"], c["otherStudents"], c["baseRate"])
+        assert got == pytest.approx(c["value"])
+    for c in golden["modelCases"]:
+        got = next_step_features(c["skillHistory"], c["overallHistory"], c["difficulty"])
+        assert len(got) == len(MODEL_FEATURES) == 8
+        assert got == pytest.approx(c["features"])
+
+
+def test_difficulty_is_neutral_below_the_minimum_number_of_other_students():
+    p0 = 0.7
+    # 9 other students with data that would give a very different value: still exactly p0
+    assert difficulty_value(5, 45, MIN_OTHER_STUDENTS - 1, p0) == p0
+    assert difficulty_value(5, 45, MIN_OTHER_STUDENTS, p0) == pytest.approx((5 + 10 * p0) / 55)
+
+
+def test_model_features_append_difficulty_without_touching_the_history_features():
+    history, overall = [1, 0, 1], [1, 0, 1, 1]
+    base = next_step_features(history, overall)
+    full = next_step_features(history, overall, 0.42)
+    assert full[:7] == pytest.approx(base) and full[7] == 0.42 and len(base) == 7
+
+
 def test_training_pipeline_runs_on_synthetic_data_and_beats_chance(tmp_path):
     subprocess.run(
         [sys.executable, "train.py", "--synthetic", "--out", str(tmp_path)],
@@ -87,6 +115,9 @@ def test_training_pipeline_runs_on_synthetic_data_and_beats_chance(tmp_path):
     report = json.loads((tmp_path / "results.json").read_text())
     assert report["is_synthetic"] is True
     assert report["models"]["logistic_regression"]["auc"] > 0.6
+    assert report["models"]["logistic_regression_skill_difficulty"]["auc"] > 0.6
+    assert "logistic_regression_skill_difficulty_best_case" in report["models"]
+    assert list(report["coefficients"]) == MODEL_FEATURES
     assert report["models"]["majority_class"]["auc"] == 0.5
     # student-level split: no student on both sides
     assert report["train_students"] + report["test_students"] == report["students"]
