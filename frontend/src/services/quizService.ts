@@ -1,6 +1,9 @@
 import { isAxiosError } from 'axios';
 import api from './api';
 
+/** When students may see the right answers and explanations after an attempt. */
+export type RevealPolicy = 'after_attempt' | 'after_pass' | 'never';
+
 export interface QuizQuestion {
   id?: string;
   text: string;
@@ -9,6 +12,8 @@ export interface QuizQuestion {
   skill?: string | null;
   /** Only present for the course's instructor. */
   correctIndex?: number;
+  /** Why the right answer is right. Only present for the course's instructor. */
+  explanation?: string | null;
 }
 
 export interface Quiz {
@@ -16,12 +21,14 @@ export interface Quiz {
   courseId: string;
   title: string;
   passingScore: number;
+  revealAnswers?: RevealPolicy;
   questions: QuizQuestion[];
 }
 
 export interface QuizDraft {
   title: string;
   passingScore: number;
+  revealAnswers: RevealPolicy;
   questions: {
     /** Present for existing questions so their answer history is kept. */
     id?: string;
@@ -29,7 +36,18 @@ export interface QuizDraft {
     options: string[];
     correctIndex: number;
     skill?: string;
+    /** Empty clears it. */
+    explanation?: string;
   }[];
+}
+
+/** One question of an attempt. The right answer and explanation are present only when allowed. */
+export interface ReviewItem {
+  questionId: string;
+  selectedIndex: number;
+  correct: boolean;
+  correctIndex?: number;
+  explanation?: string | null;
 }
 
 export interface AttemptResult {
@@ -40,6 +58,10 @@ export interface AttemptResult {
   total: number;
   passingScore: number;
   results: boolean[];
+  /** Absent when talking to a server from before quiz feedback existed. */
+  review?: ReviewItem[];
+  answersRevealed?: boolean;
+  revealPolicy?: RevealPolicy;
 }
 
 export interface AttemptSummary {

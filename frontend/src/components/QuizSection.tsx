@@ -7,6 +7,7 @@ import {
 } from '../services/quizService';
 import { getErrorMessage } from '../utils/errors';
 import ErrorMessage from './ErrorMessage';
+import QuizReview, { LessonRef } from './QuizReview';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -15,15 +16,21 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 const QuizSection = ({
   courseId,
   onSubmitted,
+  lessons,
+  onOpenLesson,
 }: {
   courseId: string;
   onSubmitted?: () => void;
+  /** Lessons of this course, so a wrong answer can link to the lesson it belongs to. */
+  lessons?: LessonRef[];
+  onOpenLesson?: (lessonId: string) => void;
 }) => {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [answers, setAnswers] = useState<number[]>([]);
   const [result, setResult] = useState<AttemptResult | null>(null);
+  const [submitted, setSubmitted] = useState<number[]>([]);
   const [attempts, setAttempts] = useState<AttemptSummary[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,7 +64,9 @@ const QuizSection = ({
   const submit = async () => {
     setSubmitting(true);
     try {
-      setResult(await quizService.submit(courseId, answers));
+      const res = await quizService.submit(courseId, answers);
+      setSubmitted(answers);
+      setResult(res);
       setAttempts(await quizService.myAttempts(courseId));
       setError('');
       onSubmitted?.();
@@ -97,17 +106,23 @@ const QuizSection = ({
               {result.passed ? 'Passed' : 'Not passed yet'}: {result.score}% (
               {result.correct}/{result.total} correct, {result.passingScore}% needed)
             </p>
-            <ul className="mt-2 list-disc pl-5">
-              {quiz.questions.map((q, i) => (
-                <li key={q.id ?? i}>
-                  {q.text}: {result.results[i] ? 'correct' : 'incorrect'}
-                </li>
-              ))}
-            </ul>
-            <Button size="sm" className="mt-3" onClick={retake}>
-              Try again
-            </Button>
           </div>
+        )}
+
+        {quiz && result && (
+          <>
+            <QuizReview
+              questions={quiz.questions}
+              answers={submitted}
+              results={result.results}
+              review={result.review}
+              answersRevealed={result.answersRevealed ?? false}
+              revealPolicy={result.revealPolicy}
+              lessons={lessons}
+              onOpenLesson={onOpenLesson}
+            />
+            <Button onClick={retake}>Try again</Button>
+          </>
         )}
 
         {quiz && !result && (

@@ -1,9 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
+import { REVEAL_POLICIES } from '../../entities/quiz.entity';
+import type { RevealPolicy } from '../../entities/quiz.entity';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -55,6 +58,19 @@ export class QuizQuestionDto {
   @IsString()
   @MaxLength(80)
   skill?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Why the right answer is right. Shown to students after an attempt, depending on the quiz setting; send an empty string to clear it',
+    maxLength: 1000,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  explanation?: string;
 }
 
 export class UpsertQuizDto {
@@ -69,6 +85,16 @@ export class UpsertQuizDto {
   @Min(0)
   @Max(100)
   passingScore: number;
+
+  @ApiPropertyOptional({
+    enum: REVEAL_POLICIES,
+    default: 'after_attempt',
+    description:
+      'When students see the right answers and explanations: after every attempt (default), only after passing, or never',
+  })
+  @IsOptional()
+  @IsIn(REVEAL_POLICIES)
+  revealAnswers?: RevealPolicy;
 
   @ApiProperty({ type: [QuizQuestionDto] })
   @IsArray()

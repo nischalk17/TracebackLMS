@@ -12,6 +12,8 @@ export interface CsQuestion {
   text: string;
   options: string[];
   correctIndex: number;
+  /** Why the right answer is right; shown to students after an attempt. */
+  explanation: string;
 }
 
 export interface CsCourse {
@@ -69,6 +71,8 @@ export const CS_COURSES: CsCourse[] = [
           text: 'What is the time complexity of reading element i of an array by index?',
           options: ['O(1)', 'O(log n)', 'O(n)', 'O(n squared)'],
           correctIndex: 0,
+          explanation:
+            'An array is one contiguous block of memory, so the address of element i is computed directly from the address of the first element and i. That is a single step, written O(1), however large the array is.',
         },
         {
           skill: 'Arrays and linked lists',
@@ -80,6 +84,8 @@ export const CS_COURSES: CsCourse[] = [
             'Sorting the list',
           ],
           correctIndex: 1,
+          explanation:
+            'Inserting right after a node you already hold only rewires pointers, so nothing has to move and it takes O(1). Finding the k-th element or searching for a value means walking the list from the head, which is O(n).',
         },
         {
           skill: 'Stacks and queues',
@@ -91,18 +97,24 @@ export const CS_COURSES: CsCourse[] = [
             'Last in, first out',
           ],
           correctIndex: 3,
+          explanation:
+            'A stack gives back the most recently added item first: last in, first out (LIFO). First in, first out describes a queue.',
         },
         {
           skill: 'Stacks and queues',
           text: 'Which data structure does breadth-first search use?',
           options: ['A stack', 'A queue', 'A heap', 'A hash table'],
           correctIndex: 1,
+          explanation:
+            "Breadth-first search visits a vertex's neighbours, then their neighbours, level by level, so it needs a first-in, first-out queue. Depth-first search is the one that uses a stack (or recursion).",
         },
         {
           skill: 'Hash tables',
           text: 'What is the average time to look up a key in a hash table with a good hash function?',
           options: ['O(n)', 'O(log n)', 'O(1)', 'O(n log n)'],
           correctIndex: 2,
+          explanation:
+            'A good hash function spreads keys across the buckets, so a lookup goes straight to one short bucket: O(1) on average. O(n) is only the worst case, when every key collides into one bucket.',
         },
         {
           skill: 'Hash tables',
@@ -114,6 +126,8 @@ export const CS_COURSES: CsCourse[] = [
             'It doubles the array immediately',
           ],
           correctIndex: 0,
+          explanation:
+            'Chaining keeps a small list of entries in each bucket, so a lookup hashes to the bucket and then scans that short list. Overwriting or rejecting would lose data.',
         },
         {
           skill: 'Binary search trees',
@@ -125,6 +139,8 @@ export const CS_COURSES: CsCourse[] = [
             'Keys in random order',
           ],
           correctIndex: 2,
+          explanation:
+            'An in-order traversal visits the left subtree, then the node, then the right subtree. Because every left key is smaller and every right key larger, the keys come out in sorted order.',
         },
         {
           skill: 'Binary search trees',
@@ -136,6 +152,8 @@ export const CS_COURSES: CsCourse[] = [
             'A linked list',
           ],
           correctIndex: 3,
+          explanation:
+            'Keys that arrive already sorted each go to the right of the previous one, which builds a single long chain whose height is n. Every operation then costs O(n), the same as a linked list.',
         },
         {
           skill: 'Heaps and priority queues',
@@ -147,12 +165,16 @@ export const CS_COURSES: CsCourse[] = [
             'At i / 2 and i / 2 + 1',
           ],
           correctIndex: 2,
+          explanation:
+            'With zero-based indexing the children of the node at index i sit at 2i + 1 and 2i + 2, and its parent sits at (i - 1) divided by 2, rounded down.',
         },
         {
           skill: 'Heaps and priority queues',
           text: 'How long does it take to extract the minimum from a binary min-heap?',
           options: ['O(n)', 'O(n log n)', 'O(1)', 'O(log n)'],
           correctIndex: 3,
+          explanation:
+            'Extracting the minimum swaps the root with the last item, removes it, and sifts the new root down. The tree is about log n levels deep, so this is O(log n). Only reading the minimum without removing it is O(1).',
         },
         {
           skill: 'Graphs and traversal',
@@ -164,6 +186,8 @@ export const CS_COURSES: CsCourse[] = [
             'Heapsort',
           ],
           correctIndex: 2,
+          explanation:
+            'Breadth-first search explores level by level, so the first time it reaches a vertex is along a path with the fewest edges in an unweighted graph. Depth-first search gives no such guarantee.',
         },
         {
           skill: 'Graphs and traversal',
@@ -175,6 +199,8 @@ export const CS_COURSES: CsCourse[] = [
             'To count the edges',
           ],
           correctIndex: 0,
+          explanation:
+            'Without a record of visited vertices a search would go round a cycle forever. The visited set makes sure each vertex is processed once.',
         },
       ],
     },
@@ -230,6 +256,8 @@ export const CS_COURSES: CsCourse[] = [
             'column LIKE NULL',
           ],
           correctIndex: 2,
+          explanation:
+            'NULL means unknown, so any comparison with it, including = NULL, evaluates to unknown rather than true and matches no row. Use IS NULL to find missing values and IS NOT NULL to exclude them.',
         },
         {
           skill: 'Selecting and filtering rows',
@@ -241,12 +269,16 @@ export const CS_COURSES: CsCourse[] = [
             'Neither: parentheses are required',
           ],
           correctIndex: 1,
+          explanation:
+            'AND binds more tightly than OR, so a OR b AND c means a OR (b AND c). Use parentheses to say what you mean.',
         },
         {
           skill: 'Joins',
           text: 'Which join keeps every row of the left table and fills NULL where there is no match?',
           options: ['INNER JOIN', 'CROSS JOIN', 'LEFT JOIN', 'SELF JOIN'],
           correctIndex: 2,
+          explanation:
+            "A LEFT JOIN keeps every row of the left table and fills the right table's columns with NULL when nothing matches. An INNER JOIN would drop the unmatched rows.",
         },
         {
           skill: 'Joins',
@@ -258,12 +290,16 @@ export const CS_COURSES: CsCourse[] = [
             'A cartesian product',
           ],
           correctIndex: 3,
+          explanation:
+            'Without a proper ON condition every row of one table is paired with every row of the other, a cartesian product. Two tables of a thousand rows each give a million rows.',
         },
         {
           skill: 'Grouping and aggregates',
           text: 'Which clause filters groups after the aggregates are computed?',
           options: ['WHERE', 'ORDER BY', 'HAVING', 'LIMIT'],
           correctIndex: 2,
+          explanation:
+            'WHERE filters individual rows before any grouping and cannot refer to an aggregate. HAVING filters whole groups after the aggregates have been computed.',
         },
         {
           skill: 'Grouping and aggregates',
@@ -275,6 +311,8 @@ export const CS_COURSES: CsCourse[] = [
             'COUNT(column) ignores NULLs while COUNT(*) counts every row',
           ],
           correctIndex: 3,
+          explanation:
+            'COUNT(*) counts every row. COUNT(column) counts only the rows where that column is not NULL, like the other aggregates, which ignore NULL values.',
         },
         {
           skill: 'Indexes',
@@ -286,6 +324,8 @@ export const CS_COURSES: CsCourse[] = [
             'The primary key is dropped',
           ],
           correctIndex: 1,
+          explanation:
+            'Each index takes extra space, and every INSERT, UPDATE or DELETE must also update every index on the table. Reads on the indexed column get faster, writes get slower.',
         },
         {
           skill: 'Indexes',
@@ -297,12 +337,16 @@ export const CS_COURSES: CsCourse[] = [
             'Only both together',
           ],
           correctIndex: 2,
+          explanation:
+            'A composite index on (last_name, first_name) can serve a search on last_name alone or on both columns, but not a search on first_name alone. That is the leftmost prefix rule.',
         },
         {
           skill: 'Transactions and ACID',
           text: 'Which ACID property means committed changes survive a crash?',
           options: ['Atomicity', 'Consistency', 'Isolation', 'Durability'],
           correctIndex: 3,
+          explanation:
+            'Durability means that once a transaction is committed its changes survive a crash, which databases achieve with a write-ahead log. Atomicity is all-or-nothing, consistency keeps the data valid and isolation hides unfinished work.',
         },
         {
           skill: 'Transactions and ACID',
@@ -314,6 +358,8 @@ export const CS_COURSES: CsCourse[] = [
             'Deletes the table',
           ],
           correctIndex: 0,
+          explanation:
+            'ROLLBACK undoes everything the transaction did. COMMIT is the statement that makes the changes permanent.',
         },
         {
           skill: 'Normalization',
@@ -325,6 +371,8 @@ export const CS_COURSES: CsCourse[] = [
             'Fourth normal form',
           ],
           correctIndex: 0,
+          explanation:
+            'First normal form requires every column to hold a single atomic value with no repeating groups, so a column holding a comma-separated list of phone numbers breaks it.',
         },
         {
           skill: 'Normalization',
@@ -336,6 +384,8 @@ export const CS_COURSES: CsCourse[] = [
             'Two tables that share a foreign key',
           ],
           correctIndex: 2,
+          explanation:
+            'A transitive dependency is a non-key column that depends on another non-key column, for example a city that is determined by a zip code. The fix is to move them into their own table linked by a foreign key.',
         },
       ],
     },
@@ -386,6 +436,8 @@ export const CS_COURSES: CsCourse[] = [
           text: 'Which HTTP method is safe and must not change anything on the server?',
           options: ['POST', 'PUT', 'GET', 'DELETE'],
           correctIndex: 2,
+          explanation:
+            'GET reads a resource and must not change anything on the server, which makes it safe. POST, PUT and DELETE all change state.',
         },
         {
           skill: 'HTTP requests and responses',
@@ -397,6 +449,8 @@ export const CS_COURSES: CsCourse[] = [
             'They cannot',
           ],
           correctIndex: 1,
+          explanation:
+            'HTTP is stateless, so applications add state with cookies: the server sends a Set-Cookie header and the browser returns it in a Cookie header on every later request to that site.',
         },
         {
           skill: 'TCP and UDP',
@@ -408,6 +462,8 @@ export const CS_COURSES: CsCourse[] = [
             'HELLO, OK, GO',
           ],
           correctIndex: 0,
+          explanation:
+            'TCP opens a connection with a three-way handshake: the client sends SYN, the server answers SYN-ACK, and the client replies ACK.',
         },
         {
           skill: 'TCP and UDP',
@@ -419,6 +475,8 @@ export const CS_COURSES: CsCourse[] = [
             'HTTP requires it',
           ],
           correctIndex: 1,
+          explanation:
+            'UDP has little overhead and low latency and makes no delivery promise. That suits traffic where late data is useless, such as video calls, online games and DNS queries.',
         },
         {
           skill: 'DNS',
@@ -430,6 +488,8 @@ export const CS_COURSES: CsCourse[] = [
             'A name to a certificate',
           ],
           correctIndex: 2,
+          explanation:
+            'An A record maps a name to an IPv4 address. AAAA maps it to an IPv6 address, CNAME makes it an alias of another name, and MX names the mail servers.',
         },
         {
           skill: 'DNS',
@@ -441,6 +501,8 @@ export const CS_COURSES: CsCourse[] = [
             'How long answers may be cached',
           ],
           correctIndex: 3,
+          explanation:
+            "A record's TTL (time to live) is how many seconds resolvers may cache the answer. It is also why a changed record can take that long to reach everyone.",
         },
         {
           skill: 'HTTPS and TLS',
@@ -452,6 +514,8 @@ export const CS_COURSES: CsCourse[] = [
             'DNS lookups',
           ],
           correctIndex: 0,
+          explanation:
+            'Asymmetric cryptography is slow, so TLS uses it only in the handshake to agree on a shared secret. The page data is then protected with fast symmetric encryption such as AES.',
         },
         {
           skill: 'HTTPS and TLS',
@@ -463,18 +527,24 @@ export const CS_COURSES: CsCourse[] = [
             'Caches web pages',
           ],
           correctIndex: 1,
+          explanation:
+            'A certificate authority signs certificates that bind a domain name to a public key. The browser trusts the signature chain, then checks the domain name and the expiry date.',
         },
         {
           skill: 'Caching and CDNs',
           text: 'Which status code means not modified, so reuse your cached copy?',
           options: ['200', '301', '304', '404'],
           correctIndex: 2,
+          explanation:
+            '304 Not Modified means the cached copy is still valid, so the server sends no body and the client reuses its stored copy.',
         },
         {
           skill: 'Caching and CDNs',
           text: 'Which Cache-Control directive forbids storing a response at all?',
           options: ['no-cache', 'max-age', 'must-revalidate', 'no-store'],
           correctIndex: 3,
+          explanation:
+            'no-store forbids storing the response at all. no-cache, despite its name, still allows storing but requires revalidating with the server before each reuse.',
         },
         {
           skill: 'REST and status codes',
@@ -486,12 +556,16 @@ export const CS_COURSES: CsCourse[] = [
             'The request clashes with the current state',
           ],
           correctIndex: 0,
+          explanation:
+            '401 Unauthorized means the client has not proven who it is. 403 Forbidden means the server knows who the client is but does not allow the action.',
         },
         {
           skill: 'REST and status codes',
           text: 'Which status code tells a client it is being rate limited?',
           options: ['403', '404', '429', '503'],
           correctIndex: 2,
+          explanation:
+            '429 Too Many Requests tells the client it is being rate limited. 403 means forbidden, 404 not found, and 503 that the server is unavailable.',
         },
       ],
     },

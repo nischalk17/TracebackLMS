@@ -60,7 +60,83 @@ describe('QuizSection', () => {
 
     expect(quizService.submit).toHaveBeenCalledWith('c1', [1, 1]);
     expect(await screen.findByText(/Passed: 50%/)).toBeInTheDocument();
-    expect(screen.getByText(/Capital of France\?: incorrect/)).toBeInTheDocument();
+    // a per-question review replaces the old one-line list
+    expect(screen.getByText('✓ Correct')).toBeInTheDocument();
+    expect(screen.getByText('✗ Incorrect')).toBeInTheDocument();
+  });
+
+  it('shows the right answer and why after a wrong answer, and opens the matching lesson', async () => {
+    vi.mocked(quizService.get).mockResolvedValue({
+      ...quiz,
+      revealAnswers: 'after_attempt',
+      questions: [
+        { id: 'a', text: 'What is 2 + 2?', options: ['3', '4'], skill: 'Arithmetic' },
+        { id: 'b', text: 'Capital of France?', options: ['Paris', 'Rome'], skill: 'Geography' },
+      ],
+    });
+    vi.mocked(quizService.submit).mockResolvedValue({
+      id: 'r1',
+      score: 50,
+      passed: true,
+      correct: 1,
+      total: 2,
+      passingScore: 50,
+      results: [false, true],
+      answersRevealed: true,
+      revealPolicy: 'after_attempt',
+      review: [
+        { questionId: 'a', selectedIndex: 0, correct: false, correctIndex: 1, explanation: 'Two plus two is four.' },
+        { questionId: 'b', selectedIndex: 0, correct: true, correctIndex: 0, explanation: null },
+      ],
+    });
+    const onOpenLesson = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <QuizSection
+        courseId="c1"
+        lessons={[{ id: 'lesson-arith', title: 'Arithmetic' }]}
+        onOpenLesson={onOpenLesson}
+      />
+    );
+    await user.click(await screen.findByLabelText('3'));
+    await user.click(screen.getByLabelText('Paris'));
+    await user.click(screen.getByRole('button', { name: /submit answers/i }));
+
+    expect(await screen.findByText(/Two plus two is four\./)).toBeInTheDocument();
+    // both questions mark their right option: the one missed and the one answered correctly
+    expect(screen.getAllByText('Correct answer', { selector: 'span' })).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Review the lesson: Arithmetic' }));
+    expect(onOpenLesson).toHaveBeenCalledWith('lesson-arith');
+  });
+
+  it('keeps the review (and the answers given) when the answers are not revealed, and lets you try again', async () => {
+    vi.mocked(quizService.submit).mockResolvedValue({
+      id: 'r1',
+      score: 0,
+      passed: false,
+      correct: 0,
+      total: 2,
+      passingScore: 50,
+      results: [false, false],
+      answersRevealed: false,
+      revealPolicy: 'after_pass',
+      review: [
+        { questionId: 'a', selectedIndex: 0, correct: false },
+        { questionId: 'b', selectedIndex: 0, correct: false },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<QuizSection courseId="c1" />);
+    await user.click(await screen.findByLabelText('3'));
+    await user.click(screen.getByLabelText('Paris'));
+    await user.click(screen.getByRole('button', { name: /submit answers/i }));
+
+    expect(await screen.findByText(/shown once you pass this quiz/)).toBeInTheDocument();
+    expect(screen.queryByText('Correct answer', { selector: 'span' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Your answer')).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /submit answers/i })).toBeDisabled();
   });
 
   it('shows a readable error when submitting fails', async () => {

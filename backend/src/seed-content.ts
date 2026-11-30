@@ -5,6 +5,48 @@ import { Quiz, QuizQuestion } from './entities/quiz.entity';
 import { User } from './entities/user.entity';
 import { CS_COURSES } from './seed-cs-courses';
 
+interface DemoQuestion {
+  skill: string;
+  text: string;
+  options: string[];
+  correctIndex: number;
+  /** Why the right answer is right; shown to students after an attempt. */
+  explanation?: string;
+}
+
+interface DemoQuiz {
+  courseTitle: string;
+  title: string;
+  passingScore: number;
+  questions: DemoQuestion[];
+}
+
+/** Explanations for the two original demo quizzes, by question text. */
+const ORIGINAL_EXPLANATIONS: Record<string, string> = {
+  'What does TypeScript add to JavaScript?':
+    'TypeScript adds static types on top of JavaScript and compiles down to plain JavaScript. It does not replace the runtime or add a database.',
+  'When are TypeScript type errors reported?':
+    'The compiler checks types before the code runs, so many bugs are caught at compile time instead of in production.',
+  'Which keyword declares a reusable object shape?':
+    'An interface describes the shape of an object so it can be reused. import brings in modules and await waits for a promise.',
+  'Can a class implement an interface?':
+    'Yes: a class can use implements to promise it has the members an interface describes, and the compiler checks the promise.',
+  'What does function id<T>(x: T): T use?':
+    'The <T> is a type parameter, which makes the function generic: it works for any type, and the return type matches the input.',
+  'What does Array<string> mean?':
+    'Array<string> is a generic array type whose elements are all strings. string[] is the same type written differently.',
+  'Which building block holds business logic in Nest?':
+    'Providers (services) hold the logic and are injected where needed. Controllers only handle HTTP, pipes validate or transform input, and guards authorize requests.',
+  'Which class handles incoming HTTP routes?':
+    'A controller maps routes to handler methods. A repository talks to the database.',
+  'Which library validates DTO classes in Nest?':
+    'class-validator decorators on DTO classes, used by ValidationPipe, reject bad input. lodash and axios do not validate DTOs.',
+  'What does whitelist: true do in ValidationPipe?':
+    'whitelist removes any property that has no validation decorator, which stops clients from sending unexpected fields (mass assignment).',
+  'What does a JWT guard check?':
+    'A JWT guard verifies the signed token sent with the request and rejects requests without a valid one. It does not look at the database schema.',
+};
+
 /** Demo courses, modules and quizzes. Idempotent: existing titles are skipped. */
 export async function seedContent(ds: DataSource, instructor: User) {
   const courseRepo = ds.getRepository(Course);
@@ -91,7 +133,7 @@ export async function seedContent(ds: DataSource, instructor: User) {
   }
 
   // demo quizzes; every question carries a skill tag for knowledge tracing
-  const demoQuizzes = [
+  const demoQuizzes: DemoQuiz[] = [
     {
       courseTitle: 'TypeScript Fundamentals',
       title: 'TypeScript basics check',
@@ -184,6 +226,12 @@ export async function seedContent(ds: DataSource, instructor: User) {
     })),
   ];
 
+  for (const quiz of demoQuizzes) {
+    for (const q of quiz.questions) {
+      if (!q.explanation) q.explanation = ORIGINAL_EXPLANATIONS[q.text];
+    }
+  }
+
   for (const demo of demoQuizzes) {
     const course = await courseRepo.findOne({
       where: { title: demo.courseTitle },
@@ -209,5 +257,32 @@ export async function seedContent(ds: DataSource, instructor: User) {
       ),
     );
     console.log(`Seeded quiz: ${demo.title}`);
+  }
+
+  // Explanations were added after the first seed. Fill in any that are still empty, matching by
+  // question text, so a database seeded earlier gets them too. An explanation an instructor wrote
+  // is never overwritten (one cleared on purpose in a demo quiz comes back on the next seed).
+  const questionRepo = ds.getRepository(QuizQuestion);
+  let filled = 0;
+  for (const demo of demoQuizzes) {
+    const course = await courseRepo.findOne({
+      where: { title: demo.courseTitle },
+    });
+    const quiz = course
+      ? await ds.getRepository(Quiz).findOne({ where: { courseId: course.id } })
+      : null;
+    if (!quiz) continue;
+    const stored = await questionRepo.find({ where: { quizId: quiz.id } });
+    for (const q of stored) {
+      const wanted = demo.questions.find((d) => d.text === q.text)?.explanation;
+      if (wanted && !q.explanation) {
+        q.explanation = wanted;
+        await questionRepo.save(q);
+        filled++;
+      }
+    }
+  }
+  if (filled) {
+    console.log(`Added explanations to ${filled} existing demo quiz questions`);
   }
 }

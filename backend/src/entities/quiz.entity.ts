@@ -13,6 +13,19 @@ import {
 import { Course } from './course.entity';
 import { User } from './user.entity';
 
+/**
+ * When students may see the right answers and explanations after an attempt:
+ * - after_attempt (default): after every attempt, so a wrong answer teaches something;
+ * - after_pass: only once an attempt passes;
+ * - never: only which questions were right or wrong (an exam mode).
+ */
+export type RevealPolicy = 'after_attempt' | 'after_pass' | 'never';
+export const REVEAL_POLICIES: RevealPolicy[] = [
+  'after_attempt',
+  'after_pass',
+  'never',
+];
+
 /** One multiple-choice quiz per course. */
 @Entity('quizzes')
 export class Quiz {
@@ -32,6 +45,10 @@ export class Quiz {
   /** Percentage (0-100) needed to pass. */
   @Column({ type: 'int', default: 70 })
   passingScore: number;
+
+  /** When students may see right answers and explanations after an attempt. */
+  @Column({ type: 'varchar', length: 16, default: 'after_attempt' })
+  revealAnswers: RevealPolicy;
 
   @OneToMany(() => QuizQuestion, (q) => q.quiz, { cascade: true })
   questions: QuizQuestion[];
@@ -67,6 +84,13 @@ export class QuizQuestion {
   /** Topic this question tests; the unit knowledge tracing reports mastery on. */
   @Column({ type: 'varchar', length: 80, nullable: true })
   skill: string | null;
+
+  /**
+   * Why the right answer is right. Students see it after an attempt, only as far as the
+   * quiz's reveal policy allows; the quiz itself (before an attempt) never carries it.
+   */
+  @Column({ type: 'text', nullable: true })
+  explanation: string | null;
 
   @Column({ type: 'int', default: 0 })
   order: number;

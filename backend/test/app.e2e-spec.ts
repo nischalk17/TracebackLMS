@@ -582,7 +582,19 @@ describe('Traceback LMS API (e2e)', () => {
         .send({ answers: [0, 1] })
         .expect(201);
       expect(zero.body).toMatchObject({ score: 0, passed: false });
-      expect(JSON.stringify(zero.body)).not.toContain('correctIndex');
+      // The default policy (after_attempt) shows the right answers once an attempt is made:
+      // this quiz has the answer key [1, 0], so a student who got both wrong sees it.
+      // That the key stays hidden in the quiz itself, and under the "never" and "after_pass"
+      // policies, is tested in quiz-feedback.e2e-spec.ts.
+      expect(zero.body).toMatchObject({
+        answersRevealed: true,
+        revealPolicy: 'after_attempt',
+      });
+      expect(
+        (zero.body.review as { correctIndex: number }[]).map(
+          (r) => r.correctIndex,
+        ),
+      ).toEqual([1, 0]);
 
       const mine = await request(server)
         .get(`${url()}/attempts/mine`)

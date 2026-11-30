@@ -11,12 +11,12 @@ The name is the Python/JavaScript term for the report of where a program failed.
 ## Features
 
 - **Auth with three roles:** register as a *student*, or ask to be an *instructor*: choosing Instructor creates a student account with a pending request, and an admin approves or rejects it on the Admin page (admins are created by the seed or promoted by another admin; `INSTRUCTOR_SIGNUP=open` lets anyone teach straight away). Students can also request access later or ask again after a refusal. JWT-protected API; bcrypt password hashing; login/register rate limiting.
-- **Instructors:** create, edit, publish/unpublish and delete their own courses; add, edit and delete text, video (YouTube embed) and PDF-link modules. Ownership is enforced on every write.
+- **Instructors:** create, edit, publish/unpublish and delete their own courses; add, edit and delete text, video (YouTube embed) and PDF-link modules. Ownership is enforced on every write. Videos and PDFs are links: files cannot be uploaded (that would need object storage), YouTube links play inside the lesson and PDFs open in a new tab.
 - **Code in lessons:** text lessons can contain fenced code blocks (three backticks and a language), shown as formatted, scrollable code with a language label. Lesson text is always rendered as plain text, never as HTML, so a lesson cannot inject markup or script. Long lessons scroll inside their window (with the title bar and close button fixed), and Escape closes it. The study assistant's answers use the same renderer, because answers can quote code from the lessons.
 - **Students:** browse the published catalog, enroll, open lessons, mark modules complete, and see per-course progress on a dashboard.
 - **Instructor analytics:** per course, enrolled students, average progress and unanswered questions.
 - **Admin:** a dashboard with platform stats, **instructor requests** (approve or reject; approval takes effect immediately), a searchable and paginated user list (change roles, delete users) and course moderation (unpublish, delete). Admins cannot change or delete themselves.
-- **Quizzes:** instructors build one multiple-choice quiz per course (passing score, 2-6 options per question); enrolled students take it, get an instant score and per-question feedback, and keep an attempt history. The answer key never reaches students. Each question has a skill tag, and every answer is logged per question (the data behind the planned mastery tracking). Editing a quiz keeps existing question ids, so a student's answer history survives edits.
+- **Quizzes:** instructors build one multiple-choice quiz per course (passing score, 2-6 options per question, an optional **explanation** per question). Enrolled students get an instant score and a **review of every question**: which option they chose, whether it was right (in words and marks, not colour alone) and, as far as the quiz's setting allows, the right answer, the explanation and a button to the lesson the question belongs to. The instructor chooses per quiz when students see answers and explanations: **after every attempt (the default, best for learning)**, only after the student passes, or never (exam mode). While a student is taking the quiz, and in the attempt history, the answer key and explanations are never sent. Each question has a skill tag, and every answer is logged per question (the data behind mastery tracking). Editing a quiz keeps existing question ids, so a student's answer history survives edits.
 - **Mastery tracking:** students see predicted mastery per skill (weakest first, with early-estimate warnings); instructors see their class's weakest skills per course. The percentage comes from a logistic-regression model trained on public ASSISTments data, and the card says so with the dataset name and held-out AUC. Where at least 10 other students have answered a skill it also uses how the class does on it, and says so on that skill. A student with no history on a skill gets a smoothed-accuracy **estimate**, labeled as one. Method and limits: [Machine learning](#machine-learning) and [ml/README.md](ml/README.md).
 - **Study assistant ("Ask this course"):** answers a student's question using only the course's **text** lessons and lists the passages it used, marking which it cited. Lessons are split into passages, embedded with Google Gemini, stored in Postgres and searched by cosine similarity. The model is told to say "That is not covered in this course." instead of guessing, and lesson text is sent as data, not instructions. Access: enrolled students, the course's own instructor, admins. Limits: 10 questions per minute and 30 per user per day (configurable). Video and PDF lessons are not searched, and the UI says how many were skipped. It is off (hidden) unless `GEMINI_API_KEY` is set. Answers are AI-generated and can be wrong.
 - **Course Q&A:** enrolled students ask questions on a course; only that course's instructor can answer. Non-members get a 403.
@@ -75,6 +75,8 @@ erDiagram
     string email UK
     string password
     enum role "student, instructor, admin"
+    string instructorRequestStatus "pending, rejected"
+    timestamp instructorRequestedAt
   }
   COURSE {
     uuid id PK
@@ -103,6 +105,7 @@ erDiagram
     uuid id PK
     string title
     int passingScore
+    enum revealAnswers "after_attempt, after_pass, never"
   }
   QUIZ_QUESTION {
     uuid id PK
@@ -110,6 +113,7 @@ erDiagram
     jsonb options
     int correctIndex
     string skill
+    text explanation
   }
   QUIZ_ATTEMPT {
     uuid id PK
@@ -312,6 +316,7 @@ The seed (`npm run seed`, or `SEED_ON_BOOT=true` on a host without a shell) crea
 - **The three computer-science courses** use exactly the lesson text the study assistant's retrieval was evaluated on ([ml/retrieval-eval/corpus](ml/retrieval-eval/corpus)), plus one short code example per lesson. A unit test keeps the demo and the benchmark identical. Every quiz question is tagged with its lesson's topic as the skill, two questions per skill, so the mastery bars have meaning. The data is generated by `backend/scripts/make-cs-seed.mjs` from the corpus and `backend/seed-data/cs-extras.json` into `backend/src/seed-cs-courses.ts`, which is committed because the API is deployed from `backend/` alone.
 - **Simulated learners:** 14 synthetic students (`sim01@demo.lms.dev` and so on, labeled "Simulated Learner") have quiz histories in every course that has a quiz. They supply the class data: the class-based mastery feature needs at least 10 other students on a skill. The demo student has history in TypeScript Fundamentals and Data Structures Essentials, so mastery shows right after login. These learners are synthetic, not real students.
 - **Authorship:** the computer-science lessons, code examples and quiz questions were written with an AI assistant and have not been reviewed by a subject-matter expert, so check them for accuracy before presenting them as course material.
+- **Explanations:** all 47 demo quiz questions have an explanation (written with an AI assistant, so please check them). A database seeded earlier gets them too: the seed fills only empty explanations by question text and never overwrites one an instructor wrote.
 - **Idempotent:** seeding is idempotent per course, per learner and per quiz, so adding a course later also fills it on a database that was seeded before.
 
 ## Testing

@@ -65,7 +65,11 @@ export class QuizzesService {
     return quiz;
   }
 
-  /** Owner sees the answer key; enrolled students do not. */
+  /**
+   * Owner sees the answer key and explanations; enrolled students see neither. They get the
+   * right answers and explanations only in the response to an attempt, as far as the quiz's
+   * reveal policy allows (see submit).
+   */
   async get(courseId: string, user: AuthUser) {
     const course = await this.getCourse(courseId);
     const isOwner = course.instructorId === user.id;
@@ -78,12 +82,15 @@ export class QuizzesService {
       courseId,
       title: quiz.title,
       passingScore: quiz.passingScore,
+      revealAnswers: quiz.revealAnswers,
       questions: quiz.questions.map((q) => ({
         id: q.id,
         text: q.text,
         options: q.options,
         skill: q.skill,
-        ...(isOwner ? { correctIndex: q.correctIndex } : {}),
+        ...(isOwner
+          ? { correctIndex: q.correctIndex, explanation: q.explanation }
+          : {}),
       })),
     };
   }
@@ -103,6 +110,8 @@ export class QuizzesService {
       if (quiz) {
         quiz.title = dto.title;
         quiz.passingScore = dto.passingScore;
+        // leaving it out keeps the current setting
+        if (dto.revealAnswers) quiz.revealAnswers = dto.revealAnswers;
         await manager.save(quiz);
       } else {
         quiz = await manager.save(
@@ -110,6 +119,7 @@ export class QuizzesService {
             courseId,
             title: dto.title,
             passingScore: dto.passingScore,
+            ...(dto.revealAnswers ? { revealAnswers: dto.revealAnswers } : {}),
           }),
         );
       }
@@ -129,6 +139,7 @@ export class QuizzesService {
           options: q.options,
           correctIndex: q.correctIndex,
           skill: q.skill ?? course.title,
+          explanation: q.explanation || null, // empty clears it
           order,
         };
         const current = q.id ? existingById.get(q.id) : undefined;
@@ -174,6 +185,11 @@ export class QuizzesService {
 
     const correct = results.filter(Boolean).length;
     const score = Math.round((correct / quiz.questions.length) * 100);
+    const passed = score >= quiz.passingScore;
+    // may this student see the right answers and explanations for THIS attempt?
+    const reveal =
+      quiz.revealAnswers === 'after_attempt' ||
+      (quiz.revealAnswers === 'after_pass' && passed);
 
     // The attempt and one response row per question are written together, so
     // the per-question history used for knowledge tracing is never partial.
@@ -183,7 +199,7 @@ export class QuizzesService {
           quizId: quiz.id,
           studentId: user.id,
           score,
-          passed: score >= quiz.passingScore,
+          passed,
         }),
       );
       await manager.save(
@@ -208,7 +224,19 @@ export class QuizzesService {
       correct,
       total: quiz.questions.length,
       passingScore: quiz.passingScore,
-      results, // which answers were right, without revealing the key
+      results, // which answers were right
+      answersRevealed: reveal,
+      revealPolicy: quiz.revealAnswers,
+      // The right answer and the explanation are included only when the policy allows;
+      // otherwise a student learns just which of their answers were right.
+      review: quiz.questions.map((q, i) => ({
+        questionId: q.id,
+        selectedIndex: answers[i],
+        correct: results[i],
+        ...(reveal
+          ? { correctIndex: q.correctIndex, explanation: q.explanation }
+          : {}),
+      })),
     };
   }
 
