@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ErrorMessage from '../components/ErrorMessage';
+import InstructorAccessCard from '../components/InstructorAccessCard';
 import { getErrorMessage } from '../utils/errors';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -84,6 +85,8 @@ const Dashboard = () => {
           <Link to="/courses">Browse Courses</Link>
         </Button>
       </div>
+
+      <InstructorAccessCard />
 
       {enrollments.length === 0 ? (
         <Card className="shadow-sm">

@@ -5,6 +5,7 @@ import {
   loginUser,
   logout as logoutAction,
   registerUser,
+  requestInstructorAccess,
 } from '../store/authSlice';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -40,6 +41,10 @@ export const useAuth = () => {
       role?: 'student' | 'instructor';
     }) => dispatch(registerUser(data)).unwrap(),
     logout: () => dispatch(logoutAction()),
+    /** Ask an admin for instructor access (students only). */
+    requestInstructorAccess: () => dispatch(requestInstructorAccess()).unwrap(),
+    /** Re-read the signed-in user from the server, e.g. after an admin decided. */
+    refresh: () => dispatch(initializeAuth()).unwrap(),
   };
 };
 

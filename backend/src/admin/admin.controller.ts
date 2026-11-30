@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -43,6 +44,22 @@ export class AdminController {
     @CurrentUser() admin: AuthUser,
   ) {
     return this.adminService.setRole(id, dto.role, admin.id);
+  }
+
+  /** Open instructor requests (pending first) and refused ones. */
+  @Get('instructor-requests')
+  listInstructorRequests() {
+    return this.adminService.listInstructorRequests();
+  }
+
+  @Post('instructor-requests/:id/approve')
+  approveInstructor(@Param('id', ParseUUIDPipe) id: string) {
+    return this.adminService.approveInstructor(id);
+  }
+
+  @Post('instructor-requests/:id/reject')
+  rejectInstructor(@Param('id', ParseUUIDPipe) id: string) {
+    return this.adminService.rejectInstructor(id);
   }
 
   @Delete('users/:id')

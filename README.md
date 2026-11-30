@@ -2,18 +2,20 @@
 
 *Find where it went wrong.*
 
+**Live demo: <https://traceback-lms.vercel.app>** (API docs: <https://tracebacklms.onrender.com/docs>). Log in with the [demo accounts](#demo-credentials). The API runs on a free tier and sleeps when idle, so the first request after a quiet spell can take up to a minute.
+
 A learning platform for computer science. Instructors build skill-tagged courses and quizzes; students see where they are strong and where they need practice, and instructors see where a whole class is struggling. Built with React, NestJS and PostgreSQL, with role-based access, a documented REST API, a **knowledge-tracing model** trained on real student data (ASSISTments, held-out AUC 0.72) that powers per-skill mastery, and an **AI study assistant** that answers from a course's own lessons. See [Machine learning](#machine-learning).
 
 The name is the Python/JavaScript term for the report of where a program failed. Here it means the same thing for a learner: trace a wrong answer back to the skill behind it.
 
 ## Features
 
-- **Auth with three roles:** register as a *student* or an *instructor* (admins are created by the seed or promoted by another admin); JWT-protected API; bcrypt password hashing; login/register rate limiting.
+- **Auth with three roles:** register as a *student*, or ask to be an *instructor*: choosing Instructor creates a student account with a pending request, and an admin approves or rejects it on the Admin page (admins are created by the seed or promoted by another admin; `INSTRUCTOR_SIGNUP=open` lets anyone teach straight away). Students can also request access later or ask again after a refusal. JWT-protected API; bcrypt password hashing; login/register rate limiting.
 - **Instructors:** create, edit, publish/unpublish and delete their own courses; add, edit and delete text, video (YouTube embed) and PDF-link modules. Ownership is enforced on every write.
-- **Code in lessons:** text lessons can contain fenced code blocks (three backticks and a language), shown as formatted, scrollable code with a language label. Lesson text is always rendered as plain text, never as HTML, so a lesson cannot inject markup or script. The study assistant's answers use the same renderer, because answers can quote code from the lessons.
+- **Code in lessons:** text lessons can contain fenced code blocks (three backticks and a language), shown as formatted, scrollable code with a language label. Lesson text is always rendered as plain text, never as HTML, so a lesson cannot inject markup or script. Long lessons scroll inside their window (with the title bar and close button fixed), and Escape closes it. The study assistant's answers use the same renderer, because answers can quote code from the lessons.
 - **Students:** browse the published catalog, enroll, open lessons, mark modules complete, and see per-course progress on a dashboard.
 - **Instructor analytics:** per course, enrolled students, average progress and unanswered questions.
-- **Admin:** a dashboard with platform stats, a searchable and paginated user list (change roles, delete users) and course moderation (unpublish, delete). Admins cannot change or delete themselves.
+- **Admin:** a dashboard with platform stats, **instructor requests** (approve or reject; approval takes effect immediately), a searchable and paginated user list (change roles, delete users) and course moderation (unpublish, delete). Admins cannot change or delete themselves.
 - **Quizzes:** instructors build one multiple-choice quiz per course (passing score, 2-6 options per question); enrolled students take it, get an instant score and per-question feedback, and keep an attempt history. The answer key never reaches students. Each question has a skill tag, and every answer is logged per question (the data behind the planned mastery tracking). Editing a quiz keeps existing question ids, so a student's answer history survives edits.
 - **Mastery tracking:** students see predicted mastery per skill (weakest first, with early-estimate warnings); instructors see their class's weakest skills per course. The percentage comes from a logistic-regression model trained on public ASSISTments data, and the card says so with the dataset name and held-out AUC. Where at least 10 other students have answered a skill it also uses how the class does on it, and says so on that skill. A student with no history on a skill gets a smoothed-accuracy **estimate**, labeled as one. Method and limits: [Machine learning](#machine-learning) and [ml/README.md](ml/README.md).
 - **Study assistant ("Ask this course"):** answers a student's question using only the course's **text** lessons and lists the passages it used, marking which it cited. Lessons are split into passages, embedded with Google Gemini, stored in Postgres and searched by cosine similarity. The model is told to say "That is not covered in this course." instead of guessing, and lesson text is sent as data, not instructions. Access: enrolled students, the course's own instructor, admins. Limits: 10 questions per minute and 30 per user per day (configurable). Video and PDF lessons are not searched, and the UI says how many were skipped. It is off (hidden) unless `GEMINI_API_KEY` is set. Answers are AI-generated and can be wrong.
@@ -292,7 +294,7 @@ Created by the seed script (password for both: `Password123!`):
 | Student | `student@lms.dev` |
 | Admin | `admin@lms.dev` (created locally; in production only when `SEED_ADMIN_PASSWORD` is set) |
 
-Anyone can also register as a student or an instructor. Choosing the instructor role at sign-up is a demo shortcut; a production system would not allow it. The admin role cannot be chosen at registration.
+Anyone can register as a student. Choosing **Instructor** at sign-up creates a student account with a pending request that an admin approves on the Admin page, so visitors who want to try instructor features should use the demo instructor account above. People who registered as instructors before approval existed keep their role. Setting `INSTRUCTOR_SIGNUP=open` restores instant instructor sign-up (the old demo behaviour). The admin role cannot be chosen at registration.
 
 ## Demo content
 
@@ -328,8 +330,8 @@ The e2e suite covers registration/login, role checks, ownership (IDOR) checks, d
 ## Deployment (free tier)
 
 - **Database:** Neon (free Postgres). Use its connection string as `DATABASE_URL`.
-- **API:** Render web service, root `backend`, build `npm ci --include=dev && npm run build` (the build needs dev dependencies), start `npm run start:prod`. Env: `DATABASE_URL`, `JWT_SECRET` (32+ characters), `FRONTEND_URL` (your Vercel URL), `NODE_ENV=production`; optionally `SEED_ADMIN_PASSWORD` (creates `admin@lms.dev`; skipped otherwise so a public site never ships a well-known admin password), `SEED_ON_BOOT=true` (creates the demo accounts, courses and simulated activity on startup, for hosts without a shell) and `GEMINI_API_KEY` (enables the study assistant; free key from Google AI Studio). To add new demo courses to a deployment that was seeded earlier, set `SEED_ON_BOOT=true` for one deploy and remove it afterwards: the seed only adds what is missing. Health check path: `/health`. The free tier sleeps when idle, so the first request can take about a minute.
-- **Web:** Vercel, root `frontend`, framework Vite, env `VITE_API_URL` set to the Render URL.
+- **API:** Render web service, root `backend`, build `npm ci --include=dev && npm run build` (the build needs dev dependencies), start `npm run start:prod`. Env: `DATABASE_URL`, `JWT_SECRET` (32+ characters), `FRONTEND_URL` (your Vercel URL), `NODE_ENV=production`; optionally `INSTRUCTOR_SIGNUP=open` (anyone may register as an instructor; the default is admin approval), `SEED_ADMIN_PASSWORD` (creates `admin@lms.dev`; skipped otherwise so a public site never ships a well-known admin password), `SEED_ON_BOOT=true` (creates the demo accounts, courses and simulated activity on startup, for hosts without a shell) and `GEMINI_API_KEY` (enables the study assistant; free key from Google AI Studio). To add new demo courses to a deployment that was seeded earlier, set `SEED_ON_BOOT=true` for one deploy and remove it afterwards: the seed only adds what is missing. Health check path: `/health`. The free tier sleeps when idle, so the first request can take about a minute.
+- **Web:** Vercel, root `frontend`, framework Vite, env `VITE_API_URL` set to the Render URL. The live deployment is at <https://traceback-lms.vercel.app> (web) and <https://tracebacklms.onrender.com> (API).
 
 ## Roadmap: AI/ML features
 

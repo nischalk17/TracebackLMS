@@ -15,6 +15,9 @@ export enum UserRole {
   ADMIN = 'admin',
 }
 
+/** An open request to become an instructor ('pending'), or its refusal ('rejected'). */
+export type InstructorRequestStatus = 'pending' | 'rejected';
+
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -38,6 +41,17 @@ export class User {
     default: UserRole.STUDENT,
   })
   role: UserRole;
+
+  /**
+   * Set while someone has asked to become an instructor. The role stays STUDENT until an
+   * admin approves (the request is then cleared back to null). 'rejected' keeps the answer
+   * visible to the user and the admin.
+   */
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  instructorRequestStatus: InstructorRequestStatus | null;
+
+  @Column({ type: 'timestamp', nullable: true })
+  instructorRequestedAt: Date | null;
 
   @OneToMany(() => Course, (course) => course.instructor)
   courses: Course[];

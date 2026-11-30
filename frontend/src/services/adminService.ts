@@ -11,6 +11,16 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface InstructorRequest {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  instructorRequestStatus: 'pending' | 'rejected';
+  instructorRequestedAt: string | null;
+  createdAt: string;
+}
+
 export interface AdminCourse {
   id: string;
   title: string;
@@ -49,6 +59,25 @@ export const adminService = {
   async setRole(id: string, role: Role): Promise<AdminUser> {
     return (await api.patch<AdminUser>(`/admin/users/${id}/role`, { role }))
       .data;
+  },
+
+  async instructorRequests(): Promise<{
+    items: InstructorRequest[];
+    pending: number;
+  }> {
+    return (
+      await api.get<{ items: InstructorRequest[]; pending: number }>(
+        '/admin/instructor-requests'
+      )
+    ).data;
+  },
+
+  async approveInstructor(id: string): Promise<void> {
+    await api.post(`/admin/instructor-requests/${id}/approve`);
+  },
+
+  async rejectInstructor(id: string): Promise<void> {
+    await api.post(`/admin/instructor-requests/${id}/reject`);
   },
 
   async deleteUser(id: string): Promise<void> {

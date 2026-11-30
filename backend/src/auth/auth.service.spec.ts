@@ -1,6 +1,10 @@
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
@@ -59,6 +63,120 @@ describe('AuthService', () => {
       await expect(service.register(dto)).rejects.toBeInstanceOf(
         ConflictException,
       );
+    });
+  });
+
+  describe('instructor approval', () => {
+    const dto = {
+      email: 'teach@example.com',
+      password: 'secret1',
+      firstName: 'T',
+      lastName: 'Eacher',
+      role: UserRole.INSTRUCTOR,
+    };
+    const saved = () => repo.save.mock.calls[0][0] as User;
+    let original: string | undefined;
+
+    beforeEach(() => {
+      original = process.env.INSTRUCTOR_SIGNUP;
+      delete process.env.INSTRUCTOR_SIGNUP; // the default is approval
+      repo.findOne.mockResolvedValue(null);
+    });
+    afterEach(() => {
+      if (original === undefined) delete process.env.INSTRUCTOR_SIGNUP;
+      else process.env.INSTRUCTOR_SIGNUP = original;
+    });
+
+    it('registering as an instructor makes a student with a pending request by default', async () => {
+      const res = await service.register(dto);
+      expect(saved().role).toBe(UserRole.STUDENT);
+      expect(saved().instructorRequestStatus).toBe('pending');
+      expect(saved().instructorRequestedAt).toBeInstanceOf(Date);
+      expect(res.role).toBe(UserRole.STUDENT);
+      expect(res.instructorRequestStatus).toBe('pending');
+      // the token must not carry the role that was asked for
+      expect(jwt.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ role: UserRole.STUDENT }),
+      );
+    });
+
+    it('INSTRUCTOR_SIGNUP=open keeps the old behaviour: an instructor straight away', async () => {
+      process.env.INSTRUCTOR_SIGNUP = 'open';
+      const res = await service.register(dto);
+      expect(saved().role).toBe(UserRole.INSTRUCTOR);
+      expect(saved().instructorRequestStatus).toBeNull();
+      expect(res.role).toBe(UserRole.INSTRUCTOR);
+    });
+
+    it('any other value of the setting still means approval (fails safe)', async () => {
+      process.env.INSTRUCTOR_SIGNUP = 'OPEN ';
+      await service.register(dto);
+      expect(saved().role).toBe(UserRole.STUDENT);
+    });
+
+    it('a plain student sign-up has no request in either mode', async () => {
+      await service.register({ ...dto, role: UserRole.STUDENT });
+      expect(saved().instructorRequestStatus).toBeNull();
+      expect(saved().instructorRequestedAt).toBeNull();
+    });
+
+    describe('requestInstructorAccess', () => {
+      const student = (over: Partial<User> = {}) => ({
+        id: 'u1',
+        role: UserRole.STUDENT,
+        instructorRequestStatus: null,
+        instructorRequestedAt: null,
+        ...over,
+      });
+
+      it('lets a student ask, and records when', async () => {
+        const user = student();
+        repo.findOne.mockResolvedValue(user);
+        const res = await service.requestInstructorAccess('u1');
+        expect(res).toEqual({ instructorRequestStatus: 'pending' });
+        expect(user.instructorRequestedAt).toBeInstanceOf(Date);
+        expect(repo.save).toHaveBeenCalledTimes(1);
+      });
+
+      it('lets a rejected student ask again', async () => {
+        const user = student({ instructorRequestStatus: 'rejected' });
+        repo.findOne.mockResolvedValue(user);
+        await service.requestInstructorAccess('u1');
+        expect(user.instructorRequestStatus).toBe('pending');
+      });
+
+      it('asking again while pending changes nothing (no new timestamp, no write)', async () => {
+        const when = new Date('2026-01-01');
+        repo.findOne.mockResolvedValue(
+          student({
+            instructorRequestStatus: 'pending',
+            instructorRequestedAt: when,
+          }),
+        );
+        await service.requestInstructorAccess('u1');
+        expect(repo.save).not.toHaveBeenCalled();
+      });
+
+      it('refuses instructors and admins (they have nothing to request)', async () => {
+        for (const role of [UserRole.INSTRUCTOR, UserRole.ADMIN]) {
+          repo.findOne.mockResolvedValue(student({ role }));
+          await expect(
+            service.requestInstructorAccess('u1'),
+          ).rejects.toBeInstanceOf(BadRequestException);
+        }
+      });
+
+      it('is not used when sign-up is open, and rejects an unknown user', async () => {
+        process.env.INSTRUCTOR_SIGNUP = 'open';
+        await expect(
+          service.requestInstructorAccess('u1'),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        delete process.env.INSTRUCTOR_SIGNUP;
+        repo.findOne.mockResolvedValue(null);
+        await expect(
+          service.requestInstructorAccess('ghost'),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+      });
     });
   });
 

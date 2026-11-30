@@ -26,9 +26,9 @@ const Layout = () => {
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors">
       <nav className="sticky top-0 z-30 bg-nav text-nav-foreground">
-        <div className="container flex h-16 items-center justify-between">
+        <div className="container flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 sm:h-16 sm:flex-nowrap sm:py-0">
           <Logo />
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-6">
             {navLinks.map((item) => {
               const isActive = location.pathname.startsWith(item.to);
               return (
@@ -48,7 +48,7 @@ const Layout = () => {
             })}
             <ThemeToggle onDark />
             <div className="flex items-center gap-3 rounded-full bg-nav-foreground/10 px-3 py-1 text-sm">
-              <span className="font-medium text-nav-foreground">
+              <span className="hidden font-medium text-nav-foreground sm:inline">
                 {user?.firstName} {user?.lastName}
               </span>
               <Button

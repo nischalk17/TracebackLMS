@@ -188,9 +188,15 @@ const Register = () => {
                     <FormControl>
                       <Select {...field}>
                         <option value="student">Student</option>
-                        <option value="instructor">Instructor</option>
+                        <option value="instructor">Instructor (needs admin approval)</option>
                       </Select>
                     </FormControl>
+                    {field.value === 'instructor' && (
+                      <p className="text-xs text-muted-foreground">
+                        An admin may need to approve instructor accounts. Until then you can use
+                        the app as a student.
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}

@@ -11,3 +11,6 @@ process.env.DB_SYNCHRONIZE = 'true';
 delete process.env.DATABASE_URL;
 // the real per-minute limit is 10; the assistant e2e asks more than that
 process.env.ASSISTANT_RATE_LIMIT = '1000';
+// most e2e tests register instructors directly; the approval flow has its own spec
+process.env.INSTRUCTOR_SIGNUP = 'open';
+process.env.INSTRUCTOR_REQUEST_RATE_LIMIT = '1000'; // the real limit is 5 a minute
