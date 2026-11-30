@@ -39,6 +39,22 @@ describe('StudyAssistant', () => {
     expect(screen.getByText(/\[2\] DTOs$/)).toBeInTheDocument();
   });
 
+  it('shows code in an answer as a code block, not as raw backticks', async () => {
+    vi.mocked(assistantService.status).mockResolvedValue(status(true));
+    vi.mocked(assistantService.ask).mockResolvedValue({
+      answer: ['Insert after a held node [1].', '', '```python', 'head.next = Node(99, head.next)', '```'].join(
+        '\n'
+      ),
+      sources: [],
+    });
+    const { container } = render(<StudyAssistant courseId="c1" />);
+    await userEvent.type(await screen.findByLabelText('Your question'), 'how to insert?');
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByText('Insert after a held node [1].')).toBeInTheDocument();
+    expect(container.querySelector('pre code')!.textContent).toBe('head.next = Node(99, head.next)');
+    expect(container.textContent).not.toContain('```');
+  });
+
   it('shows a readable error when the assistant fails', async () => {
     vi.mocked(assistantService.status).mockResolvedValue(status(true));
     vi.mocked(assistantService.ask).mockRejectedValue('The study assistant is busy right now. Try again in a minute.');

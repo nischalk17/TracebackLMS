@@ -10,6 +10,7 @@ import QuestionsSection from '../components/QuestionsSection';
 import QuizSection from '../components/QuizSection';
 import MasterySection from '../components/MasterySection';
 import StudyAssistant from '../components/StudyAssistant';
+import LessonContent from '../components/LessonContent';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -301,11 +302,7 @@ const CourseDetail = () => {
               )}
 
               {selectedModule.type === 'text' && selectedModule.content && (
-                <div className="space-y-3 text-foreground">
-                  {selectedModule.content.split('\n').map((paragraph, idx) => (
-                    <p key={idx}>{paragraph}</p>
-                  ))}
-                </div>
+                <LessonContent content={selectedModule.content} />
               )}
             </div>
           </div>

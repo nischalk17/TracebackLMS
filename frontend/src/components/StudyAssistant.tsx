@@ -6,6 +6,7 @@ import {
 } from "../services/assistantService";
 import { getErrorMessage } from "../utils/errors";
 import ErrorMessage from "./ErrorMessage";
+import LessonContent from "./LessonContent";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import {
@@ -97,9 +98,8 @@ const StudyAssistant = ({ courseId }: { courseId: string }) => {
             <p className="text-sm font-medium text-muted-foreground">
               You asked: {asked}
             </p>
-            <p className="whitespace-pre-wrap text-foreground">
-              {result.answer}
-            </p>
+            {/* answers can contain fenced code copied from the lessons */}
+            <LessonContent content={result.answer} />
             {result.sources.length > 0 && (
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

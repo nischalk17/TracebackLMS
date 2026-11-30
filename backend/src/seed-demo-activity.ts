@@ -1,5 +1,6 @@
 import * as bcrypt from 'bcryptjs';
 import { DataSource } from 'typeorm';
+import { CS_COURSES } from './seed-cs-courses';
 import { Course } from './entities/course.entity';
 import { Enrollment } from './entities/enrollment.entity';
 import { Module } from './entities/module.entity';
@@ -42,6 +43,13 @@ const SKILL_DIFFICULTY: Record<string, number> = {
   Generics: 0.9,
   Validation: 0.6,
   Authentication: 0.4,
+  // computer-science courses (skills are the lesson titles)
+  'Heaps and priority queues': 0.8,
+  'Transactions and ACID': 0.7,
+  Normalization: 0.5,
+  'HTTPS and TLS': 0.6,
+  'Graphs and traversal': 0.4,
+  Indexes: 0.3,
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -145,6 +153,7 @@ export async function seedDemoActivity(ds: DataSource): Promise<void> {
   for (const title of [
     'TypeScript Fundamentals',
     'Intro to REST APIs with NestJS',
+    ...CS_COURSES.map((c) => c.title),
   ]) {
     const course = await ds.getRepository(Course).findOne({ where: { title } });
     const quiz = course
@@ -158,39 +167,51 @@ export async function seedDemoActivity(ds: DataSource): Promise<void> {
   }
   if (quizByCourse.size === 0) return;
 
-  // 1) the demo student gets a short, improving history so mastery shows on login
+  // 1) the demo student gets a short, improving history so mastery shows on login:
+  //    in the TypeScript course and in the first computer-science course
   const sam = await users.findOne({ where: { email: 'student@lms.dev' } });
-  const tsDemo = quizByCourse.get('TypeScript Fundamentals');
-  if (sam && tsDemo) {
+  for (const [title, seed, ability] of [
+    ['TypeScript Fundamentals', 7, -0.3],
+    [CS_COURSES[0].title, 11, -0.2],
+  ] as const) {
+    const demo = quizByCourse.get(title);
+    if (!sam || !demo) continue;
     const has = await ds
       .getRepository(QuizAttempt)
-      .exists({ where: { quizId: tsDemo.quiz.id, studentId: sam.id } });
-    await enroll(ds, sam.id, tsDemo.course);
+      .exists({ where: { quizId: demo.quiz.id, studentId: sam.id } });
+    await enroll(ds, sam.id, demo.course);
     if (!has) {
       await simulateAttempts(
         ds,
-        tsDemo.quiz,
-        tsDemo.qs,
+        demo.quiz,
+        demo.qs,
         sam.id,
-        -0.3,
+        ability,
         3,
-        rng(7),
+        rng(seed),
         8,
       );
-      console.log('Seeded demo quiz history for student@lms.dev (synthetic)');
+      console.log(`Seeded demo quiz history for student@lms.dev: ${title}`);
     }
   }
 
-  // 2) simulated classmates, so the instructor's analytics have substance
+  // 2) simulated classmates, so the instructor's analytics (and the class-based
+  //    mastery feature, which needs at least 10 other students per skill) have
+  //    substance. Idempotent per learner and per course: a learner that already
+  //    exists only gets quiz history for courses it has none in yet, so adding a
+  //    course later also fills it on a database that was seeded before.
   const passwordHash = await bcrypt.hash('not-a-real-login', 10);
+  const attemptRepo = ds.getRepository(QuizAttempt);
   let created = 0;
+  let toppedUp = 0;
   for (let i = 1; i <= 14; i++) {
     const nn = String(i).padStart(2, '0');
     const email = `sim${nn}@demo.lms.dev`;
-    if (await users.exists({ where: { email } })) continue;
 
     const next = rng(1000 + i);
-    const learner = await users.save(
+    let learner = await users.findOne({ where: { email } });
+    const isNew = !learner;
+    learner ??= await users.save(
       users.create({
         email,
         firstName: 'Simulated',
@@ -200,7 +221,12 @@ export async function seedDemoActivity(ds: DataSource): Promise<void> {
       }),
     );
     const ability = normal(next) * 0.9;
+    let addedHistory = false;
     for (const { course, quiz, qs } of quizByCourse.values()) {
+      const done = await attemptRepo.exists({
+        where: { quizId: quiz.id, studentId: learner.id },
+      });
+      if (done) continue;
       await enroll(ds, learner.id, course);
       await simulateAttempts(
         ds,
@@ -212,12 +238,19 @@ export async function seedDemoActivity(ds: DataSource): Promise<void> {
         next,
         20,
       );
+      addedHistory = true;
     }
-    created++;
+    if (isNew) created++;
+    else if (addedHistory) toppedUp++;
   }
   if (created) {
     console.log(
       `Seeded ${created} simulated learners with quiz history (synthetic)`,
+    );
+  }
+  if (toppedUp) {
+    console.log(
+      `Added quiz history in new courses for ${toppedUp} existing simulated learners (synthetic)`,
     );
   }
 }

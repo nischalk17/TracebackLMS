@@ -3,6 +3,7 @@ import { Course } from './entities/course.entity';
 import { Module, ModuleType } from './entities/module.entity';
 import { Quiz, QuizQuestion } from './entities/quiz.entity';
 import { User } from './entities/user.entity';
+import { CS_COURSES } from './seed-cs-courses';
 
 /** Demo courses, modules and quizzes. Idempotent: existing titles are skipped. */
 export async function seedContent(ds: DataSource, instructor: User) {
@@ -55,6 +56,18 @@ export async function seedContent(ds: DataSource, instructor: User) {
         },
       ],
     },
+    // Computer-science demo courses: lesson text is the corpus the study assistant's
+    // retrieval was evaluated on, plus one code example per lesson (seed-cs-courses.ts).
+    ...CS_COURSES.map((c) => ({
+      title: c.title,
+      description: c.description,
+      isPublished: true,
+      modules: c.lessons.map((l) => ({
+        title: l.title,
+        type: ModuleType.TEXT,
+        content: l.content,
+      })),
+    })),
     {
       title: 'Draft: Advanced SQL (unpublished)',
       description: 'A draft course, visible to its instructor only.',
@@ -163,6 +176,12 @@ export async function seedContent(ds: DataSource, instructor: User) {
         },
       ],
     },
+    ...CS_COURSES.map((c) => ({
+      courseTitle: c.title,
+      title: c.quiz.title,
+      passingScore: c.quiz.passingScore,
+      questions: c.quiz.questions,
+    })),
   ];
 
   for (const demo of demoQuizzes) {
