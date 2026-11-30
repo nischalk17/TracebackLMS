@@ -1,0 +1,50 @@
+{
+  "note": "exploratory, run after seeing cv_results.json; not part of the decision rule",
+  "folds": [
+    {
+      "fold": 0,
+      "logistic_regression": 0.7194260829125653,
+      "logistic_plus_skill_difficulty": 0.7331973570642012,
+      "logistic_plus_skill_onehot": 0.7361043281776032,
+      "gru_skill_agnostic_60_epochs": 0.7294936675417314,
+      "gru_60_epochs_best_epoch": 43
+    },
+    {
+      "fold": 1,
+      "logistic_regression": 0.7126283112274532,
+      "logistic_plus_skill_difficulty": 0.7255939518034525,
+      "logistic_plus_skill_onehot": 0.7284545948429607
+    },
+    {
+      "fold": 2,
+      "logistic_regression": 0.7123670650711081,
+      "logistic_plus_skill_difficulty": 0.7279268323240338,
+      "logistic_plus_skill_onehot": 0.7310770794970443
+    },
+    {
+      "fold": 3,
+      "logistic_regression": 0.7081186890323752,
+      "logistic_plus_skill_difficulty": 0.7237341901257345,
+      "logistic_plus_skill_onehot": 0.7281344503218854
+    },
+    {
+      "fold": 4,
+      "logistic_regression": 0.7165410753150159,
+      "logistic_plus_skill_difficulty": 0.7305057425231996,
+      "logistic_plus_skill_onehot": 0.7327130633051766
+    }
+  ],
+  "mean_auc": {
+    "logistic_regression": 0.7138162447117035,
+    "logistic_plus_skill_difficulty": 0.7281916147681244,
+    "logistic_plus_skill_onehot": 0.7312967032289339
+  },
+  "cv_reference_mean_auc": {
+    "majority_class": 0.5,
+    "overall_accuracy_heuristic": 0.6735550792233979,
+    "skill_accuracy_heuristic": 0.6922047963492398,
+    "logistic_regression": 0.7138162447117035,
+    "gru_skill_agnostic": 0.7196749888268321,
+    "dkt_skill_ids": 0.7473204651563983
+  }
+}

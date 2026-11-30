@@ -191,9 +191,13 @@ AUC intervals come from a 200-sample bootstrap over the test answers. Lower log 
 
 **How it ships.** Logistic regression is a dot product plus a sigmoid, so the trained coefficients are exported to `backend/src/mastery/mastery-model.ts` and evaluated inside the API (no Python service, no cold start). The Python and TypeScript feature code are pinned to the same numbers by a shared golden file and tests. If no model is loaded, or a student has no history, the API falls back to a smoothed accuracy and the UI labels it an **estimate**.
 
+**Does a neural network help?** Not enough to ship. A skill-agnostic GRU was compared with logistic regression in 5-fold cross-validation over students: 0.720 against 0.714 AUC. It won every fold but by only +0.0059 on average, below the 0.01 bar set before the run, so the simpler model stays. The classic skill-id DKT reaches 0.747 but needs skill ids the LMS does not have. An exploratory follow-up suggests much of that lead is just knowing which skill is asked. Full tables, chart and caveats: [ml/README.md](ml/README.md#sequence-models-and-cross-validation).
+
+![Cross-validated AUC by model](ml/knowledge-tracing/results/cv_comparison.png)
+
 **Limits.**
 - ASSISTments is school math; the LMS teaches computer science. The model learns how history predicts the next answer, not subject content. It has **not** been validated on LMS data.
-- One dataset, one split. No cross-validation, and no comparison with a sequence model (DKT/GRU).
+- One dataset. Cross-validation gives an error bar (logistic regression 0.714 +- 0.004 across 5 folds), but there is no second dataset.
 - The seeded demo learners (`Simulated Learner NN`) are synthetic. Their numbers show that the screens work, not that the model is accurate.
 
 Reproduce it: see [ml/README.md](ml/README.md).
@@ -309,8 +313,8 @@ Planned in this order, one branch per step, each merged and deployable on its ow
 | Step | What | Status |
 |---|---|---|
 | 1. Foundations | Log every quiz answer per question with a skill tag, so there is real data to learn from | Done |
-| 2. Knowledge tracing | Predict the chance a student answers the next question correctly; show per-skill mastery to students and the class's weakest skills to instructors. Trained on real ASSISTments data (held-out AUC 0.712 vs 0.689 for the best baseline) and shipped; not validated on LMS data. See [Machine learning](#machine-learning) | Done |
-| 3. UI refresh | A calmer, more distinctive visual identity: a defined colour palette as design tokens, readable typography, no template-style gradients or glass effects, accessible contrast in light and dark mode. See [Design](#design) | Built, awaiting review |
+| 2. Knowledge tracing | Predict the chance a student answers the next question correctly; show per-skill mastery to students and the class's weakest skills to instructors. Trained on real ASSISTments data (held-out AUC 0.712 vs 0.689 for the best baseline; 5-fold CV 0.714) and shipped; a GRU was tried and not shipped; not validated on LMS data. See [Machine learning](#machine-learning) | Done |
+| 3. UI refresh | A calmer, more distinctive visual identity: a defined colour palette as design tokens, readable typography, no template-style gradients or glass effects, accessible contrast in light and dark mode. See [Design](#design) | Done |
 | 4. Course study assistant | An "ask this course" assistant that answers only from the course's own lessons and cites them (Gemini free tier). Built and tested with a fake model plus one live run; the planned retrieval evaluation (Recall@k, MRR across embedding models and chunk sizes) is **not** done, so no retrieval-quality numbers are claimed | Built, evaluation pending |
 
 Evaluated and deliberately left out for now: at-risk student prediction, similar-question suggestions in Q&A, a summary faithfulness checker, next-lesson recommendations and an LLM quiz generator. A standalone prompt-injection detector was dropped because it is already covered by a separate research project.
@@ -318,7 +322,7 @@ Evaluated and deliberately left out for now: at-risk student prediction, similar
 ## What I'd do next
 
 - Evaluate retrieval for the study assistant: a hand-written question set with a gold passage per question, then Recall@k and MRR across embedding models and chunk sizes.
-- Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and compare against a sequence model (DKT).
+- Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and try a skill-difficulty feature computed from the LMS's own answers.
 - Index PDF and video lessons for the study assistant (needs safe fetching: block private addresses, cap size and time).
 - Refresh tokens in httpOnly cookies instead of a token in localStorage (needs `SameSite=None` cookies and CSRF handling because the web app and API live on different domains).
 - File uploads for PDFs and thumbnails (needs external object storage; free hosts have ephemeral disks).

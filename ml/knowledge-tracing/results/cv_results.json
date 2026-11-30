@@ -1,0 +1,396 @@
+{
+  "data_source": "assistments-2009-2010-skill-builder",
+  "rows": 283105,
+  "students": 4163,
+  "skills": 112,
+  "cv": {
+    "kind": "student-level k-fold",
+    "folds": 5,
+    "seed": 42
+  },
+  "training": {
+    "hidden": 32,
+    "window": 100,
+    "max_epochs": 20,
+    "early_stopping": "patience 3 on validation AUC (10% of training students)"
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "train_students": 2997,
+      "val_students": 333,
+      "test_students": 833,
+      "test_rows": 56972,
+      "models": {
+        "majority_class": {
+          "auc": 0.5,
+          "accuracy": 0.6558835919399003,
+          "log_loss": 0.6437400555284304,
+          "brier": 0.2257056526935652
+        },
+        "overall_accuracy_heuristic": {
+          "auc": 0.6756954815182754,
+          "accuracy": 0.6915502352032578,
+          "log_loss": 0.5954286955837148,
+          "brier": 0.20380413023104701
+        },
+        "skill_accuracy_heuristic": {
+          "auc": 0.6980688226099419,
+          "accuracy": 0.686775960120761,
+          "log_loss": 0.6107208358464916,
+          "brier": 0.21124179181299743
+        },
+        "logistic_regression": {
+          "auc": 0.7194260829125653,
+          "accuracy": 0.715439163097662,
+          "log_loss": 0.5681730397823229,
+          "brier": 0.19189420715813613
+        },
+        "gru_skill_agnostic": {
+          "auc": 0.7259960572089573,
+          "accuracy": 0.7200379133609492,
+          "log_loss": 0.5610707998275757,
+          "brier": 0.18915370106697083,
+          "best_epoch": 20,
+          "val_auc": 0.725437011334553,
+          "seconds": 80.1
+        },
+        "dkt_skill_ids": {
+          "auc": 0.7528876247630745,
+          "accuracy": 0.7309380046338553,
+          "log_loss": 0.5436188578605652,
+          "brier": 0.18228505551815033,
+          "best_epoch": 8,
+          "val_auc": 0.7496330897379947,
+          "seconds": 81.2
+        }
+      }
+    },
+    {
+      "fold": 1,
+      "train_students": 2997,
+      "val_students": 333,
+      "test_students": 833,
+      "test_rows": 51816,
+      "models": {
+        "majority_class": {
+          "auc": 0.5,
+          "accuracy": 0.6652192373012197,
+          "log_loss": 0.6377094899241025,
+          "brier": 0.22279103421814697
+        },
+        "overall_accuracy_heuristic": {
+          "auc": 0.6776913056736454,
+          "accuracy": 0.6924116103134167,
+          "log_loss": 0.5937370216504556,
+          "brier": 0.2030854671020152
+        },
+        "skill_accuracy_heuristic": {
+          "auc": 0.6889205807874937,
+          "accuracy": 0.6874324532962791,
+          "log_loss": 0.6110826362818641,
+          "brier": 0.2114921318444024
+        },
+        "logistic_regression": {
+          "auc": 0.7126283112274532,
+          "accuracy": 0.7131387988266172,
+          "log_loss": 0.5691824963963711,
+          "brier": 0.19243077712849682
+        },
+        "gru_skill_agnostic": {
+          "auc": 0.7187674111577944,
+          "accuracy": 0.718021460552725,
+          "log_loss": 0.5630947351455688,
+          "brier": 0.18985193967819214,
+          "best_epoch": 20,
+          "val_auc": 0.716560666628771,
+          "seconds": 88.0
+        },
+        "dkt_skill_ids": {
+          "auc": 0.745233602747186,
+          "accuracy": 0.7303535587463332,
+          "log_loss": 0.5457459092140198,
+          "brier": 0.18291519582271576,
+          "best_epoch": 5,
+          "val_auc": 0.7456659673325297,
+          "seconds": 46.8
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "train_students": 2997,
+      "val_students": 333,
+      "test_students": 833,
+      "test_rows": 53663,
+      "models": {
+        "majority_class": {
+          "auc": 0.5,
+          "accuracy": 0.6543614781134115,
+          "log_loss": 0.6447344869479031,
+          "brier": 0.22618590670056965
+        },
+        "overall_accuracy_heuristic": {
+          "auc": 0.6691913689979666,
+          "accuracy": 0.6857611389598047,
+          "log_loss": 0.6023777979055518,
+          "brier": 0.20675338137497173
+        },
+        "skill_accuracy_heuristic": {
+          "auc": 0.6911479521782016,
+          "accuracy": 0.6817173844175689,
+          "log_loss": 0.6151745348318057,
+          "brier": 0.2132435761414507
+        },
+        "logistic_regression": {
+          "auc": 0.7123670650711081,
+          "accuracy": 0.7087378640776699,
+          "log_loss": 0.5744166004382806,
+          "brier": 0.1946501391409772
+        },
+        "gru_skill_agnostic": {
+          "auc": 0.717915665189681,
+          "accuracy": 0.7122784786538211,
+          "log_loss": 0.5684458017349243,
+          "brier": 0.19227059185504913,
+          "best_epoch": 19,
+          "val_auc": 0.7049532021656356,
+          "seconds": 87.6
+        },
+        "dkt_skill_ids": {
+          "auc": 0.7471674971275716,
+          "accuracy": 0.7237388889924157,
+          "log_loss": 0.5503459572792053,
+          "brier": 0.1851140558719635,
+          "best_epoch": 7,
+          "val_auc": 0.7372358933980694,
+          "seconds": 55.5
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "train_students": 2998,
+      "val_students": 333,
+      "test_students": 832,
+      "test_rows": 65065,
+      "models": {
+        "majority_class": {
+          "auc": 0.5,
+          "accuracy": 0.6692999308383923,
+          "log_loss": 0.6350984973356895,
+          "brier": 0.22152832104014222
+        },
+        "overall_accuracy_heuristic": {
+          "auc": 0.6684919689788903,
+          "accuracy": 0.6983631752862522,
+          "log_loss": 0.590573438769363,
+          "brier": 0.20153732239737635
+        },
+        "skill_accuracy_heuristic": {
+          "auc": 0.6875852212894362,
+          "accuracy": 0.6917390302005687,
+          "log_loss": 0.6092773927495411,
+          "brier": 0.21066830759458724
+        },
+        "logistic_regression": {
+          "auc": 0.7081186890323752,
+          "accuracy": 0.7214170444939676,
+          "log_loss": 0.5663523043951345,
+          "brier": 0.1909461727929275
+        },
+        "gru_skill_agnostic": {
+          "auc": 0.7134498075283834,
+          "accuracy": 0.7226926919234612,
+          "log_loss": 0.5603381991386414,
+          "brier": 0.18864114582538605,
+          "best_epoch": 20,
+          "val_auc": 0.7485828366516507,
+          "seconds": 102.1
+        },
+        "dkt_skill_ids": {
+          "auc": 0.7439519764863316,
+          "accuracy": 0.7329439790978253,
+          "log_loss": 0.543315052986145,
+          "brier": 0.18188926577568054,
+          "best_epoch": 8,
+          "val_auc": 0.7761051867214803,
+          "seconds": 67.0
+        }
+      }
+    },
+    {
+      "fold": 4,
+      "train_students": 2998,
+      "val_students": 333,
+      "test_students": 832,
+      "test_rows": 55589,
+      "models": {
+        "majority_class": {
+          "auc": 0.5,
+          "accuracy": 0.6444260555145802,
+          "log_loss": 0.6518314193168575,
+          "brier": 0.22959183038455705
+        },
+        "overall_accuracy_heuristic": {
+          "auc": 0.6767052709482115,
+          "accuracy": 0.6859630502437533,
+          "log_loss": 0.602147081420929,
+          "brier": 0.20672561115308466
+        },
+        "skill_accuracy_heuristic": {
+          "auc": 0.6953014048811256,
+          "accuracy": 0.6786594470128983,
+          "log_loss": 0.6149873737429992,
+          "brier": 0.213235891036825
+        },
+        "logistic_regression": {
+          "auc": 0.7165410753150159,
+          "accuracy": 0.7050675493353001,
+          "log_loss": 0.5769620571138747,
+          "brier": 0.1958466941577188
+        },
+        "gru_skill_agnostic": {
+          "auc": 0.7222460030493445,
+          "accuracy": 0.7084315242224181,
+          "log_loss": 0.5715013742446899,
+          "brier": 0.19369158148765564,
+          "best_epoch": 20,
+          "val_auc": 0.7395011827873819,
+          "seconds": 82.4
+        },
+        "dkt_skill_ids": {
+          "auc": 0.747361624657828,
+          "accuracy": 0.7201784525715519,
+          "log_loss": 0.5549992918968201,
+          "brier": 0.1870456337928772,
+          "best_epoch": 6,
+          "val_auc": 0.7638399297095564,
+          "seconds": 57.0
+        }
+      }
+    }
+  ],
+  "summary": {
+    "majority_class": {
+      "auc_mean": 0.5,
+      "auc_sd": 0.0,
+      "auc_per_fold": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "accuracy_mean": 0.6578380587415008,
+      "log_loss_mean": 0.6426227898105965,
+      "brier_mean": 0.22516054900739618
+    },
+    "overall_accuracy_heuristic": {
+      "auc_mean": 0.6735550792233979,
+      "auc_sd": 0.004367220266207673,
+      "auc_per_fold": [
+        0.6756954815182754,
+        0.6776913056736454,
+        0.6691913689979666,
+        0.6684919689788903,
+        0.6767052709482115
+      ],
+      "accuracy_mean": 0.6908098420012969,
+      "log_loss_mean": 0.5968528070660029,
+      "brier_mean": 0.204381182451699
+    },
+    "skill_accuracy_heuristic": {
+      "auc_mean": 0.6922047963492398,
+      "auc_sd": 0.0043937243193270204,
+      "auc_per_fold": [
+        0.6980688226099419,
+        0.6889205807874937,
+        0.6911479521782016,
+        0.6875852212894362,
+        0.6953014048811256
+      ],
+      "accuracy_mean": 0.6852648550096152,
+      "log_loss_mean": 0.6122485546905404,
+      "brier_mean": 0.21197633968605256
+    },
+    "logistic_regression": {
+      "auc_mean": 0.7138162447117035,
+      "auc_sd": 0.004326327390794681,
+      "auc_per_fold": [
+        0.7194260829125653,
+        0.7126283112274532,
+        0.7123670650711081,
+        0.7081186890323752,
+        0.7165410753150159
+      ],
+      "accuracy_mean": 0.7127600839662434,
+      "log_loss_mean": 0.5710172996251968,
+      "brier_mean": 0.1931535980756513
+    },
+    "gru_skill_agnostic": {
+      "auc_mean": 0.7196749888268321,
+      "auc_sd": 0.004723288544753391,
+      "auc_per_fold": [
+        0.7259960572089573,
+        0.7187674111577944,
+        0.717915665189681,
+        0.7134498075283834,
+        0.7222460030493445
+      ],
+      "accuracy_mean": 0.7162924137426748,
+      "log_loss_mean": 0.56489018201828,
+      "brier_mean": 0.19072179198265077
+    },
+    "dkt_skill_ids": {
+      "auc_mean": 0.7473204651563983,
+      "auc_sd": 0.0034176040600089642,
+      "auc_per_fold": [
+        0.7528876247630745,
+        0.745233602747186,
+        0.7471674971275716,
+        0.7439519764863316,
+        0.747361624657828
+      ],
+      "accuracy_mean": 0.7276305768083963,
+      "log_loss_mean": 0.547605013847351,
+      "brier_mean": 0.18384984135627747
+    }
+  },
+  "decision": {
+    "min_gain_auc": 0.01,
+    "rule": "beat logistic by >= min_gain in ALL folds and need no skill ids",
+    "gru_skill_agnostic": {
+      "gain_per_fold": [
+        0.006569974296392056,
+        0.00613909993034123,
+        0.005548600118572833,
+        0.0053311184960082025,
+        0.005704927734328624
+      ],
+      "gain_mean": 0.005858744115128589,
+      "wins_all_folds_by_min_gain": false,
+      "deployable_in_lms": true
+    },
+    "dkt_skill_ids": {
+      "gain_per_fold": [
+        0.0334615418505092,
+        0.03260529151973279,
+        0.03480043205646344,
+        0.03583328745395642,
+        0.030820549342812087
+      ],
+      "gain_mean": 0.03350422044469479,
+      "wins_all_folds_by_min_gain": true,
+      "deployable_in_lms": false
+    },
+    "ship_sequence_model": false
+  },
+  "environment": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "torch": "2.15.0+cpu"
+  }
+}
