@@ -1,0 +1,4 @@
+-r requirements.txt
+# CPU-only PyTorch for the sequence models (not needed for the shipped logistic model).
+# Install with: pip install -r requirements-dl.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2

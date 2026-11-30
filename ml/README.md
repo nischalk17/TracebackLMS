@@ -12,7 +12,7 @@ This folder is the offline half: data preparation, features, training, evaluatio
 | Training and evaluation pipeline (student-level split, baselines, bootstrap CI, calibration) | Done and tested on simulated data |
 | Training on real data (ASSISTments 2009-2010 skill builder) | Done. Results below, reproduced by `train.py` |
 | Model shipped in the app | Logistic regression, exported to `backend/src/mastery/mastery-model.ts`. The UI labels it as a model and shows the dataset and held-out AUC. Users with no history still get a labeled estimate |
-| Sequence model (GRU/DKT) | Not built. See "Next steps" |
+| 5-fold cross-validation, GRU and DKT comparison | Done (`compare_models.py`). The GRU gained only +0.006 AUC and does **not** ship; the DKT needs skill ids so it cannot ship. See "Sequence models and cross-validation" |
 | Validation on LMS data | Not done. There are not enough real answers yet |
 
 ## Results (real data, held-out students)
@@ -66,6 +66,8 @@ All evaluated on a **student-level** train/test split (no student appears in bot
 3. Skill-accuracy heuristic (running accuracy on the skill being asked)
 4. Logistic regression on seven skill-agnostic features
 
+A GRU and a DKT are compared separately under "Sequence models and cross-validation".
+
 ### Why skill-agnostic features
 
 ASSISTments skill ids do not exist in the LMS, so the model never sees a skill id. It sees the student's history on the skill being asked about plus their overall history:
@@ -90,20 +92,74 @@ Accuracies are smoothed toward a prior of 0.5 with weight 2, so a single answer 
 - **Training/serving skew:** training uses vectorised pandas code and the API uses a plain loop in TypeScript. A shared golden file and a test that checks the vectorised version against a plain reference keep them identical.
 - **Reporting only the fancy model:** baselines are always reported next to it.
 
+## Sequence models and cross-validation
+
+The first evaluation used one train/test split. This one repeats it as **5-fold cross-validation over students** (every student is in exactly one test fold; 2,997 train, 333 validation and about 833 test students per fold), and adds two neural sequence models. Code: `compare_models.py`, `sequence_models.py`. Raw numbers: `results/cv_results.json`.
+
+**The two models.**
+- **GRU, skill-agnostic.** A small GRU (hidden size 32) reads the student's answer sequence using only skill-agnostic signals (was it correct, was it a new skill, same skill as the previous answer). Its summary of the past is combined with the same 7 features the logistic model uses, so it can only help by learning something those features miss. Needs no skill ids, so it could run in the LMS.
+- **DKT (Deep Knowledge Tracing), reference only.** The classic model: it embeds (skill id, correct) and predicts per skill. It needs ASSISTments skill ids, which the LMS does not have, so it cannot be deployed here. It is included to show what a skill-aware sequence model reaches on this data.
+
+Training: Adam, window of 100 answers, up to 20 epochs with early stopping on a validation set of 10% of the training students. Each test fold is used once per model. A test checks that a prediction never depends on the answer being predicted or any later one.
+
+**Decision rule, fixed before running.** A sequence model replaces logistic regression only if it beats it by at least **0.01 AUC in every fold** and needs no skill ids. Otherwise logistic regression stays.
+
+| Model | AUC (mean +- sd over 5 folds) | Accuracy | Log loss | Brier | Usable in the LMS? |
+|---|---|---|---|---|---|
+| Majority class | 0.500 +- 0.000 | 0.658 | 0.643 | 0.225 | yes |
+| Overall-accuracy heuristic | 0.674 +- 0.004 | 0.691 | 0.597 | 0.204 | yes |
+| Skill-accuracy heuristic | 0.692 +- 0.004 | 0.685 | 0.612 | 0.212 | yes |
+| **Logistic regression (shipped)** | 0.714 +- 0.004 | 0.713 | 0.571 | 0.193 | yes |
+| GRU, skill-agnostic | 0.720 +- 0.005 | 0.716 | 0.565 | 0.191 | yes |
+| DKT (skill ids) | 0.747 +- 0.003 | 0.728 | 0.548 | 0.184 | no, needs skill ids |
+
+![5-fold cross-validated AUC](knowledge-tracing/results/cv_comparison.png)
+
+**Result: the GRU does not ship.** It beats logistic regression in all 5 folds, but only by +0.0053 to +0.0066 (mean +0.0059), below the 0.01 bar. The extra complexity of serving a recurrent network (a TypeScript port or an ONNX runtime in the API) is not worth that. The DKT wins every fold by +0.0308 to +0.0358 (mean +0.0335), but it cannot be used here.
+
+The cross-validation also gives the error bar the single split lacked: logistic regression scores 0.714 +- 0.004 across folds, so the earlier single-split 0.712 is ordinary variation.
+
+### Exploratory follow-up (run after seeing the result)
+
+Two questions came up once the numbers were in. These runs are **not part of the decision rule** and are labeled exploratory. Code: `ablations.py`, results in `results/ablations.json`. The script checks that it reproduces the exact fold split (its logistic AUC must equal the one above).
+
+1. **Is the DKT's lead just "it knows which skill is asked"?** Logistic regression with skill identity added, same 5 folds:
+
+| Model | Mean AUC over 5 folds |
+|---|---|
+| Logistic regression (shipped features) | 0.7138 |
+| + skill difficulty (training students' smoothed accuracy on the skill) | 0.7282 |
+| + skill one-hot | 0.7313 |
+| DKT (for reference) | 0.7473 |
+
+Skill identity alone closes about 52% of the gap between logistic regression and the DKT, and a single difficulty number per skill closes most of that. The rest of the gap is plausibly sequence modeling on top of skill identity, but these runs cannot separate the two.
+
+2. **Was the GRU undertrained?** All 5 folds ran the full 20 epochs, and the best epoch was the last allowed one (20) in 4 of them (19 in the fifth), so it was still improving. On fold 0 only, allowing up to 60 epochs gave AUC 0.7295 (best epoch 43), against 0.7260 at 20 epochs and 0.7194 for logistic regression: a gain of +0.0101 on that fold. It was not run on the other folds, so the pre-set rule is **not** met and no claim is made. Even if it held on every fold it would only just reach the bar.
+
+**What this suggests for the LMS.** The cheapest real improvement is not a bigger network but a **skill-difficulty feature**: how the class does on that skill. In the LMS it would have to be computed from the platform's own answers (excluding the student being scored), and classes are small, so it would be noisy. It is untested on LMS data and not implemented.
+
+**Limits.** One dataset; school math, not computer science; fold-to-fold spread is small but all folds share the same dataset; the GRU and DKT used one seed per fold and fixed, untuned hyperparameters (hidden size 32 and 64, window 100); the exploratory follow-up covers 60 epochs on one fold only.
+
 ## Repository layout
 
 ```
 ml/
   README.md
   requirements.txt, pyproject.toml          pandas, scikit-learn, matplotlib; ruff and pytest settings
+  requirements-dl.txt                       adds CPU PyTorch for the sequence models
   knowledge-tracing/
     features.py                             feature definitions (single source of truth)
     train.py                                load, split, train, evaluate, write results, export model
     plot_comparison.py                      AUC bar chart from results.json
+    sequence_models.py                      GRU and DKT (PyTorch)
+    compare_models.py                       5-fold student-level cross-validation, decision rule
+    ablations.py                            exploratory follow-up (skill identity, longer GRU training)
+    plot_cv.py                              cross-validation chart from cv_results.json + ablations.json
+    test_sequence.py                        4 tests (need PyTorch; skipped in CI)
     synthetic.py                            simulated students (pipeline tests and demo seed only)
     make_golden.py, golden.json             shared test vectors for Python and TypeScript
     test_features.py                        8 tests
-    results/                                results.json, roc.png, calibration.png, model_comparison.png
+    results/                                results.json, cv_results.json, ablations.json and the PNG charts
     data/                                   the dataset (gitignored, never committed)
 ```
 
@@ -139,10 +195,23 @@ This writes `results/results.json`, `results/roc.png` and `results/calibration.p
 
 `--synthetic` and `--export-ts` cannot be combined: a model trained on simulated data can never be exported.
 
+### Sequence models and cross-validation (needs PyTorch)
+
+```bash
+cd ml
+pip install -r requirements-dl.txt --extra-index-url https://download.pytorch.org/whl/cpu
+cd knowledge-tracing
+python compare_models.py --data data/skill_builder_data.csv   # about 15 minutes on a 4-core CPU
+python ablations.py --data data/skill_builder_data.csv        # exploratory follow-up
+python plot_cv.py
+```
+
+The default tests and CI need only `requirements.txt`; the 4 sequence tests skip themselves when PyTorch is missing.
+
 ## Honest limitations
 
 - **Domain gap.** ASSISTments is school math; the LMS teaches computer science. The model learns *how history predicts the next answer*, not subject content, which is why it transfers at all, but it is not validated on LMS data.
-- **One dataset, one split.** No cross-validation and no second dataset.
+- **One dataset.** Cross-validation gives an error bar (logistic regression 0.714 +- 0.004 across folds) but there is no second dataset.
 - **No time features.** The data has response times and hint counts; the model ignores them, so it does not know whether an answer was a quick recall or a long struggle.
 - **Cold start.** A real LMS user starts with no history; mastery for them is a smoothed estimate until they answer a few questions (the UI flags early estimates).
 - **Mastery is a prediction, not a measurement.** It is the chance of getting the next question right, not a certified skill level.
@@ -150,7 +219,7 @@ This writes `results/results.json`, `results/roc.png` and `results/calibration.p
 
 ## Next steps
 
-- Compare against a sequence model (a small GRU, the DKT approach) now that the logistic baseline is measured. It needs PyTorch, so it stays offline and the exported weights would need a different serving path.
+- Try a **skill-difficulty feature** computed from the LMS's own answers (excluding the student being scored). It closed most of the skill-identity gap in the exploratory run, but classes are small, so it needs checking on real LMS data before it is trusted.
 - Add item difficulty and response-time features.
 - Check calibration and ranking on real LMS answers once there are enough of them.
-- Run k-fold cross-validation over students to give an error bar on the split itself.
+- Tune the GRU properly (more epochs, several seeds on every fold) only if a bigger gain would justify serving it.
