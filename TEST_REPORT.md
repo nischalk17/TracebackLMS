@@ -8,12 +8,12 @@ Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below
 |---|---|---|
 | Backend | Lint (ESLint + Prettier) | Pass, 0 errors, 0 warnings |
 | Backend | Type check, build | Pass |
-| Backend | Unit tests (Jest) | **67 / 67 pass** (6 suites) |
+| Backend | Unit tests (Jest) | **72 / 72 pass** (6 suites) |
 | Backend | E2E tests (Jest + supertest, real Postgres) | **85 / 85 pass** (5 suites: 52 core + 8 study assistant + 4 class-based mastery + 12 instructor approval + 9 quiz feedback) |
 | Backend | Migrations from an empty database, then seed (run twice to prove it is idempotent) | Pass: `InitialSchema`, `AddQuestions`, `AddAdminRole`, `AddQuizzes`, `AddQuizResponses`, `FixQuizResponseQuizId`, `AddModuleChunks` |
 | Backend | Compiled build smoke test (`node dist/main`, production mode) | Pass, see "Production smoke checks" |
 | Frontend | Lint (`--max-warnings 0`), type check, production build | Pass |
-| Frontend | UI tests (Vitest + Testing Library, jsdom), including a palette contrast test (WCAG AA, both themes) | **108 / 108 pass** (14 files) |
+| Frontend | UI tests (Vitest + Testing Library, jsdom), including a palette contrast test (WCAG AA, both themes) | **109 / 109 pass** (14 files) |
 | ML | ruff lint + format, pytest (features, leakage, golden parity, pipeline on simulated data, sequence models) | **43 / 43 pass** locally (the 4 sequence tests need PyTorch and skip in CI; the other 39 run in CI) |
 
 ## What the tests cover
@@ -65,6 +65,13 @@ Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below
 - **Verified:** access control, course isolation, re-indexing, the daily cap and the no-key path (e2e, fake model). The migration runs on an empty database. One live run against the real Gemini API (with the built app and the boot seed) answered a question from the lessons with a correct citation and refused an off-topic question. The boot-time demo seed (`SEED_ON_BOOT`) ran against a real database: accounts first, content a couple of seconds later.
 - **Observed, not explained:** the first question after indexing took about 28 seconds in that run (a repeat took about 1 second). Gemini returned "high demand" errors during testing, so retries are a likely cause, but this was not measured.
 - **Not verified:** retrieval quality (Recall@k, MRR) and answer faithfulness have not been evaluated, so none are claimed. PDF and video lessons are not searched. The per-user daily cap is counted in memory and resets on restart. The chat card has not been checked in a real browser.
+
+## README screenshots and two more fixes they uncovered
+
+- **Screenshots:** nine, taken in Chrome from a clean, freshly seeded local database (so they show the same data as the live demo, with no leftover test accounts): catalog, lesson with a code block, quiz review, mastery, a real cited assistant answer, instructor view, admin requests, dark mode and a phone. All are under 300 KB and each was looked at before it was kept.
+- **Bug found by looking at them: the lesson dim layer started 32 px too low.** Measured in the browser: the overlay's rect was `top: 32, height: 768` in an 800 px window, so the top of the page was never dimmed and the dialog sat slightly off-centre. Cause: the overlay was a child of the page's `space-y-8` container, and that utility puts a 32 px top margin on every sibling after the first; fixed elements honour margins. Fix: the dialog is rendered in a portal on `document.body`. After the fix the overlay is `top: 0, height: 800` and covers the header. A test now asserts the dialog is rendered on `document.body`, outside any parent's layout rules.
+- **Bug found by looking at them: assistant passage previews were cut mid-word with no ellipsis, and code passages showed raw backticks on one line.** A small `makeSnippet` helper now drops code fences, collapses whitespace and cuts at a word boundary with an ellipsis (5 tests: tidy short text, word-boundary cut, fences dropped, hard cut when there is no space, length never exceeds the limit).
+- **Not verified:** the deployed site has not been updated with these two fixes yet; screenshots are of the local build, which shows the same demo data; only Chrome was used.
 
 ## Quiz feedback and explanations: what is and is not verified
 

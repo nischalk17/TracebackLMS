@@ -67,6 +67,23 @@ describe('ModuleDialog', () => {
     document.body.style.overflow = '';
   });
 
+  it('is rendered on document.body, so a parent\'s layout rules cannot shift it', () => {
+    // Regression: inline, the overlay sat inside a Tailwind `space-y-8` container, which gave it
+    // a 32px top margin, so the dim layer started 32px below the top of the screen.
+    const { container } = render(
+      <div className="space-y-8">
+        <p>first</p>
+        <ModuleDialog title="t" onClose={() => undefined}>
+          x
+        </ModuleDialog>
+      </div>
+    );
+    const overlay = screen.getByRole('dialog').parentElement as HTMLElement;
+    expect(overlay.parentElement).toBe(document.body);
+    expect(container.contains(overlay)).toBe(false);
+    expect(overlay.className).toContain('inset-0');
+  });
+
   it('stops listening for Escape after it closes', async () => {
     const onClose = vi.fn();
     const { unmount } = render(
