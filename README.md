@@ -195,6 +195,8 @@ AUC intervals come from a 200-sample bootstrap over the test answers. Lower log 
 
 ![Cross-validated AUC by model](ml/knowledge-tracing/results/cv_comparison.png)
 
+**A cheaper idea that did help.** One extra feature, how *other* students do on the skill, was tested the same way (5-fold CV, a rule fixed beforehand, difficulty estimated from simulated classes of 10, 30 and 100 students so it mimics a real LMS). With a class of 30 it gains +0.0091 AUC and improves log loss in every fold; a class of 10 gains little. It passed its rule but is **not integrated yet**. Details and caveats: [ml/README.md](ml/README.md#skill-difficulty-feature-experiment).
+
 **Limits.**
 - ASSISTments is school math; the LMS teaches computer science. The model learns how history predicts the next answer, not subject content. It has **not** been validated on LMS data.
 - One dataset. Cross-validation gives an error bar (logistic regression 0.714 +- 0.004 across 5 folds), but there is no second dataset.
@@ -322,7 +324,7 @@ Evaluated and deliberately left out for now: at-risk student prediction, similar
 ## What I'd do next
 
 - Evaluate retrieval for the study assistant: a hand-written question set with a gold passage per question, then Recall@k and MRR across embedding models and chunk sizes.
-- Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and try a skill-difficulty feature computed from the LMS's own answers.
+- Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and integrate the skill-difficulty feature that passed its offline test.
 - Index PDF and video lessons for the study assistant (needs safe fetching: block private addresses, cap size and time).
 - Refresh tokens in httpOnly cookies instead of a token in localStorage (needs `SameSite=None` cookies and CSRF handling because the web app and API live on different domains).
 - File uploads for PDFs and thumbnails (needs external object storage; free hosts have ephemeral disks).

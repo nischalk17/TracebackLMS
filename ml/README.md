@@ -12,6 +12,7 @@ This folder is the offline half: data preparation, features, training, evaluatio
 | Training and evaluation pipeline (student-level split, baselines, bootstrap CI, calibration) | Done and tested on simulated data |
 | Training on real data (ASSISTments 2009-2010 skill builder) | Done. Results below, reproduced by `train.py` |
 | Model shipped in the app | Logistic regression, exported to `backend/src/mastery/mastery-model.ts`. The UI labels it as a model and shows the dataset and held-out AUC. Users with no history still get a labeled estimate |
+| Skill-difficulty feature experiment | Done (`skill_difficulty_experiment.py`). Passed its pre-set rule (+0.009 AUC with a class of 30, +0.014 best case); **not integrated yet**. See "Skill-difficulty feature (experiment)" |
 | 5-fold cross-validation, GRU and DKT comparison | Done (`compare_models.py`). The GRU gained only +0.006 AUC and does **not** ship; the DKT needs skill ids so it cannot ship. See "Sequence models and cross-validation" |
 | Validation on LMS data | Not done. There are not enough real answers yet |
 
@@ -140,6 +141,39 @@ Skill identity alone closes about 52% of the gap between logistic regression and
 
 **Limits.** One dataset; school math, not computer science; fold-to-fold spread is small but all folds share the same dataset; the GRU and DKT used one seed per fold and fixed, untuned hyperparameters (hidden size 32 and 64, window 100); the exploratory follow-up covers 60 epochs on one fold only.
 
+## Skill-difficulty feature (experiment)
+
+**Idea.** The exploratory follow-up above suggested that much of the DKT's lead comes from knowing *which skill* is asked. A cheap way to give the shipped model that information, without skill ids, is one extra feature: **how other students do on this skill** (their smoothed accuracy, `K = 10` pseudo-answers at the base rate). In the LMS it would come from the class's own answers, never including the student being scored. Code: `difficulty.py`, `skill_difficulty_experiment.py`. Raw numbers: `results/skill_difficulty.json`.
+
+**Design (built to mimic deployment).**
+- Same 5 student-level folds as the other experiments. The script asserts that its baseline reproduces the earlier logistic AUC exactly.
+- **Training:** difficulty is computed leave-one-student-out from the training students, so a student's own answers never feed their own feature (tested).
+- **Evaluation:** test students are scored with difficulty from a simulated class of 10, 30 or 100 students (a random class per skill, counting each student's first 5 answers on it, since a quiz asks only a few questions per skill; 3 random draws per fold, averaged), and from all training students as the best case.
+- The coefficient is learned from accurate difficulty and applied to noisy difficulty on purpose: that is what would happen in the LMS.
+
+**Decision rule, fixed before running.** Add the feature to the shipped model only if all three hold: (1) with all training students, AUC beats the baseline by at least 0.01 in every fold; (2) with a class of 30, AUC beats the baseline by at least 0.005 in every fold; (3) with a class of 30, log loss is no worse than the baseline in every fold (the UI shows a percentage, so probability quality must not degrade).
+
+| Difficulty estimated from | Mean AUC | Mean log loss | AUC gain (mean) | AUC gain (per-fold range) |
+|---|---|---|---|---|
+| Not used (shipped model) | 0.7138 | 0.5710 | - | - |
+| Class of 10 students | 0.7173 | 0.5698 | +0.0034 | -0.0012 to +0.0053 |
+| **Class of 30 students** | 0.7229 | 0.5656 | +0.0091 | +0.0068 to +0.0099 |
+| Class of 100 students | 0.7263 | 0.5631 | +0.0124 | +0.0118 to +0.0137 |
+| All training students (best case) | 0.7281 | 0.5617 | +0.0143 | +0.0129 to +0.0155 |
+
+![Skill-difficulty AUC gain per fold](knowledge-tracing/results/skill_difficulty.png)
+
+**Result: all three conditions hold, so the feature is worth adding.** With a class of 30 the AUC gain is +0.0068 to +0.0099 across folds (mean +0.0091) and log loss improves in every fold (+0.0038 to +0.0062). The standardised coefficient is stable across folds (0.326 to 0.334), about as large as `overall_rate` and `skill_rate`. For comparison, the GRU gained +0.006 and would have cost far more to serve.
+
+**What the result does not say.**
+- **Tiny classes get little.** With 10 students the mean gain is only +0.0034, and in one fold AUC and log loss were slightly worse than the baseline (-0.0012 AUC, -0.0015 log loss). Any integration must fall back to a neutral value (the base rate) when too few other students have answered the skill. The smallest class tested was 10, so that is the only size the evidence supports.
+- **It is a simulation.** The "classes" are random ASSISTments students, not real LMS cohorts. Real classes differ in size, in how many questions a skill gets, and in how skills are tagged. Only 3 random classes per fold, one fixed `K`, and thresholds I chose before running.
+- **Time.** Training used other students' answers from the whole dataset; in the LMS, early in a term there are fewer answers.
+- **Privacy and stability.** The feature depends on classmates' aggregate answers, so it must never be computed from a handful of students (with one other student it would reveal that student's answers), and a student's percentage can move when classmates answer.
+- **Not integrated.** The shipped model is unchanged. Integration touches the feature code in both languages (and the golden file), the API query, the model export and the UI wording, and needs its own tests.
+
+**A bug in my own checking code.** The first run printed condition 3 as failed even though the mean log loss had improved. The per-fold log losses showed it improved in every fold: I had negated the sign twice. The rule was not changed; the checking code was fixed and the script re-run (the numbers are identical, only the verdict changed from a wrong `False` to `True`).
+
 ## Repository layout
 
 ```
@@ -155,11 +189,16 @@ ml/
     compare_models.py                       5-fold student-level cross-validation, decision rule
     ablations.py                            exploratory follow-up (skill identity, longer GRU training)
     plot_cv.py                              cross-validation chart from cv_results.json + ablations.json
+    difficulty.py                           skill-difficulty feature (leave-one-student-out, class sampling)
+    folds.py                                the shared student-level folds
+    skill_difficulty_experiment.py          the experiment with its pre-set decision rule
+    plot_skill_difficulty.py                chart from skill_difficulty.json
+    test_difficulty.py                      6 tests (no PyTorch needed, run in CI)
     test_sequence.py                        4 tests (need PyTorch; skipped in CI)
     synthetic.py                            simulated students (pipeline tests and demo seed only)
     make_golden.py, golden.json             shared test vectors for Python and TypeScript
     test_features.py                        8 tests
-    results/                                results.json, cv_results.json, ablations.json and the PNG charts
+    results/                                results.json, cv_results.json, ablations.json, skill_difficulty.json and the PNG charts
     data/                                   the dataset (gitignored, never committed)
 ```
 
@@ -208,6 +247,14 @@ python plot_cv.py
 
 The default tests and CI need only `requirements.txt`; the 4 sequence tests skip themselves when PyTorch is missing.
 
+### Skill-difficulty experiment (no PyTorch needed)
+
+```bash
+cd ml/knowledge-tracing
+python skill_difficulty_experiment.py --data data/skill_builder_data.csv   # about 1 minute; needs results/cv_results.json
+python plot_skill_difficulty.py
+```
+
 ## Honest limitations
 
 - **Domain gap.** ASSISTments is school math; the LMS teaches computer science. The model learns *how history predicts the next answer*, not subject content, which is why it transfers at all, but it is not validated on LMS data.
@@ -219,7 +266,7 @@ The default tests and CI need only `requirements.txt`; the 4 sequence tests skip
 
 ## Next steps
 
-- Try a **skill-difficulty feature** computed from the LMS's own answers (excluding the student being scored). It closed most of the skill-identity gap in the exploratory run, but classes are small, so it needs checking on real LMS data before it is trusted.
+- **Integrate the skill-difficulty feature** (it passed its pre-set rule): compute it in the API from the class's other students' answers, fall back to the base rate when fewer than 10 others have answered the skill, add it to `features.py`/`mastery.features.ts` and the golden file, retrain and re-export, and word the UI honestly. Then check it on real LMS answers once there are enough.
 - Add item difficulty and response-time features.
 - Check calibration and ranking on real LMS answers once there are enough of them.
 - Tune the GRU properly (more epochs, several seeds on every fold) only if a bigger gain would justify serving it.
