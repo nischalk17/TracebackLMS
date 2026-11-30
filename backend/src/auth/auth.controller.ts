@@ -27,6 +27,19 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
+  /** A signed-in student asks an admin for instructor access. */
+  @ApiBearerAuth()
+  @Throttle({
+    default: {
+      limit: Number(process.env.INSTRUCTOR_REQUEST_RATE_LIMIT ?? 5),
+      ttl: 60_000,
+    },
+  })
+  @Post('instructor-request')
+  requestInstructor(@CurrentUser() user: AuthUser) {
+    return this.authService.requestInstructorAccess(user.id);
+  }
+
   @ApiBearerAuth()
   @Get('profile')
   getProfile(@CurrentUser() user: AuthUser) {

@@ -9,6 +9,7 @@ import {
   Role,
 } from '../services/adminService';
 import { getErrorMessage } from '../utils/errors';
+import InstructorRequests from '../components/InstructorRequests';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -67,6 +68,8 @@ const AdminDashboard = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState('');
+  // bumped when a role changes or a user is deleted, so the request list reloads
+  const [requestsKey, setRequestsKey] = useState(0);
 
   const [users, setUsers] = useState<Page<AdminUser> | null>(null);
   const [userPage, setUserPage] = useState(1);
@@ -120,6 +123,7 @@ const AdminDashboard = () => {
   const changeRole = (id: string, role: Role) =>
     run(async () => {
       await adminService.setRole(id, role);
+      setRequestsKey((k) => k + 1);
       await Promise.all([loadUsers(), loadStats()]);
     }, 'Failed to change role');
 
@@ -127,6 +131,7 @@ const AdminDashboard = () => {
     if (!window.confirm(`Delete ${u.email}? Their courses are deleted too.`)) return;
     return run(async () => {
       await adminService.deleteUser(u.id);
+      setRequestsKey((k) => k + 1);
       await Promise.all([loadUsers(), loadCourses(), loadStats()]);
     }, 'Failed to delete user');
   };
@@ -170,6 +175,14 @@ const AdminDashboard = () => {
           <StatCard label="Enrollments" value={stats.enrollments} />
         </div>
       )}
+
+      <InstructorRequests
+        reloadKey={requestsKey}
+        onChanged={() => {
+          void loadStats();
+          void loadUsers();
+        }}
+      />
 
       <Card className="shadow-sm">
         <CardHeader>

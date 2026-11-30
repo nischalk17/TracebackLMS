@@ -1,11 +1,17 @@
 import api from './api';
 
+export type InstructorRequestStatus = 'pending' | 'rejected';
+
 export interface User {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
   role: 'student' | 'instructor' | 'admin';
+  /** Open request to become an instructor, if any. */
+  instructorRequestStatus?: InstructorRequestStatus | null;
+  /** Server setting: "approval" means instructors need an admin's approval. */
+  instructorSignup?: 'approval' | 'open';
 }
 
 export interface AuthResponse {
@@ -15,6 +21,8 @@ export interface AuthResponse {
   firstName: string;
   lastName: string;
   role: 'student' | 'instructor' | 'admin';
+  instructorRequestStatus?: InstructorRequestStatus | null;
+  instructorSignup?: 'approval' | 'open';
 }
 
 export const authService = {
@@ -34,6 +42,15 @@ export const authService = {
       email,
       password,
     });
+    return response.data;
+  },
+
+  async requestInstructorAccess(): Promise<{
+    instructorRequestStatus: InstructorRequestStatus;
+  }> {
+    const response = await api.post<{
+      instructorRequestStatus: InstructorRequestStatus;
+    }>('/auth/instructor-request');
     return response.data;
   },
 

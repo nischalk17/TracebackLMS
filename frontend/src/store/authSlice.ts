@@ -51,6 +51,8 @@ export const loginUser = createAsyncThunk<
       firstName: response.firstName,
       lastName: response.lastName,
       role: response.role,
+      instructorRequestStatus: response.instructorRequestStatus ?? null,
+      instructorSignup: response.instructorSignup,
     };
   } catch (error) {
     const message = getErrorMessage(error, 'Login failed');
@@ -79,10 +81,27 @@ export const registerUser = createAsyncThunk<
       firstName: response.firstName,
       lastName: response.lastName,
       role: response.role,
+      instructorRequestStatus: response.instructorRequestStatus ?? null,
+      instructorSignup: response.instructorSignup,
     };
   } catch (error) {
     const message = getErrorMessage(error, 'Registration failed');
     return rejectWithValue(message);
+  }
+});
+
+export const requestInstructorAccess = createAsyncThunk<
+  'pending',
+  void,
+  { rejectValue: string }
+>('auth/requestInstructorAccess', async (_arg, { rejectWithValue }) => {
+  try {
+    const res = await authService.requestInstructorAccess();
+    return res.instructorRequestStatus as 'pending';
+  } catch (error) {
+    return rejectWithValue(
+      getErrorMessage(error, 'Could not send your request')
+    );
   }
 });
 
@@ -137,6 +156,9 @@ const authSlice = createSlice({
         state.user = action.payload;
         state.status = 'authenticated';
         state.initialized = true;
+      })
+      .addCase(requestInstructorAccess.fulfilled, (state) => {
+        if (state.user) state.user.instructorRequestStatus = 'pending';
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.status = 'error';

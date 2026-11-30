@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   UnauthorizedException,
   ConflictException,
@@ -11,6 +12,7 @@ import { User, UserRole } from '../entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { isUniqueViolation } from '../common/db-errors';
+import { instructorSignupMode } from './instructor-signup';
 
 @Injectable()
 export class AuthService {
@@ -27,6 +29,8 @@ export class AuthService {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
+      instructorRequestStatus: user.instructorRequestStatus ?? null,
+      instructorSignup: instructorSignupMode(),
       accessToken: this.jwtService.sign({
         sub: user.id,
         email: user.email,
@@ -44,11 +48,20 @@ export class AuthService {
       throw new ConflictException('Email already exists');
     }
 
+    // Asking to be an instructor does not make you one: in approval mode (the default) the
+    // account starts as a student with a pending request that an admin decides on.
+    const wantsInstructor = registerDto.role === UserRole.INSTRUCTOR;
+    const needsApproval =
+      wantsInstructor && instructorSignupMode() === 'approval';
     const user = this.userRepository.create({
       ...registerDto,
       email,
       password: await bcrypt.hash(registerDto.password, 10),
-      role: registerDto.role ?? UserRole.STUDENT,
+      role: needsApproval
+        ? UserRole.STUDENT
+        : (registerDto.role ?? UserRole.STUDENT),
+      instructorRequestStatus: needsApproval ? 'pending' : null,
+      instructorRequestedAt: needsApproval ? new Date() : null,
     });
     try {
       return this.toAuthResponse(await this.userRepository.save(user));
@@ -75,6 +88,33 @@ export class AuthService {
     return this.toAuthResponse(user);
   }
 
+  /**
+   * A signed-in student asks to become an instructor (or asks again after a rejection).
+   * Asking twice while a request is pending changes nothing.
+   */
+  async requestInstructorAccess(userId: string) {
+    if (instructorSignupMode() === 'open') {
+      throw new BadRequestException(
+        'Instructor requests are not used on this server',
+      );
+    }
+    const user = await this.validateUserById(userId);
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    if (user.role !== UserRole.STUDENT) {
+      throw new BadRequestException(
+        'Only students can request instructor access',
+      );
+    }
+    if (user.instructorRequestStatus !== 'pending') {
+      user.instructorRequestStatus = 'pending';
+      user.instructorRequestedAt = new Date();
+      await this.userRepository.save(user);
+    }
+    return { instructorRequestStatus: user.instructorRequestStatus };
+  }
+
   validateUserById(userId: string): Promise<User | null> {
     return this.userRepository.findOne({ where: { id: userId } });
   }
@@ -84,6 +124,7 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException();
     }
-    return user;
+    // `instructorSignup` lets the UI offer "request instructor access" only when it is used
+    return { ...user, instructorSignup: instructorSignupMode() };
   }
 }

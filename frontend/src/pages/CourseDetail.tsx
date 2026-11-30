@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Check, FileText, PlayCircle, X } from 'lucide-react';
+import { BookOpen, Check, FileText, PlayCircle } from 'lucide-react';
 import { getErrorMessage } from '../utils/errors';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,6 +11,7 @@ import QuizSection from '../components/QuizSection';
 import MasterySection from '../components/MasterySection';
 import StudyAssistant from '../components/StudyAssistant';
 import LessonContent from '../components/LessonContent';
+import ModuleDialog from '../components/ModuleDialog';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -238,75 +239,60 @@ const CourseDetail = () => {
       </Card>
 
       {showModuleViewer && selectedModule && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" onClick={closeModuleViewer}>
-          <div
-            className="relative w-full max-w-5xl overflow-hidden rounded-lg bg-card"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="absolute right-4 top-4 rounded-full bg-muted p-2 text-foreground transition hover:bg-muted"
-              onClick={closeModuleViewer}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <div className="space-y-4 p-6">
-              <h2 className="text-xl font-semibold text-foreground">{selectedModule.title}</h2>
-
-              {isEnrolled && user?.role === 'student' && (
-                <div className="flex items-center gap-3">
-                  {isModuleCompleted(selectedModule.id) ? (
-                    <Badge variant="success">Completed</Badge>
-                  ) : (
-                    <Button size="sm" onClick={() => void handleMarkComplete(selectedModule)}>
-                      Mark as complete
-                    </Button>
-                  )}
-                  {progressError && (
-                    <span className="text-sm text-destructive">{progressError}</span>
-                  )}
-                </div>
+        <ModuleDialog title={selectedModule.title} onClose={closeModuleViewer}>
+          {isEnrolled && user?.role === 'student' && (
+            <div className="flex items-center gap-3">
+              {isModuleCompleted(selectedModule.id) ? (
+                <Badge variant="success">Completed</Badge>
+              ) : (
+                <Button size="sm" onClick={() => void handleMarkComplete(selectedModule)}>
+                  Mark as complete
+                </Button>
               )}
-
-              {selectedModule.type === 'video' && selectedModule.videoUrl && (
-                <div className="space-y-3">
-                  <div className="aspect-video w-full overflow-hidden rounded-lg border border-border shadow-sm min-h-[360px] md:min-h-[480px]">
-                    <iframe
-                      src={convertToEmbedUrl(selectedModule.videoUrl)}
-                      title={selectedModule.title}
-                      className="h-full w-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    ></iframe>
-                  </div>
-                  <Button variant="outline" asChild>
-                    <a
-                      href={selectedModule.videoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Open Video in New Tab
-                    </a>
-                  </Button>
-                </div>
-              )}
-
-              {selectedModule.type === 'pdf' && selectedModule.pdfUrl && (
-                <div className="space-y-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
-                  <p className="text-sm text-warning">
-                    PDF files now open in a new tab for a consistent viewer experience.
-                  </p>
-                  <Button onClick={() => window.open(selectedModule.pdfUrl, '_blank', 'noopener,noreferrer')}>
-                    Open PDF in New Tab
-                  </Button>
-                </div>
-              )}
-
-              {selectedModule.type === 'text' && selectedModule.content && (
-                <LessonContent content={selectedModule.content} />
+              {progressError && (
+                <span className="text-sm text-destructive">{progressError}</span>
               )}
             </div>
-          </div>
-        </div>
+          )}
+
+          {selectedModule.type === 'video' && selectedModule.videoUrl && (
+            <div className="space-y-3">
+              <div className="aspect-video w-full overflow-hidden rounded-lg border border-border shadow-sm min-h-[360px] md:min-h-[480px]">
+                <iframe
+                  src={convertToEmbedUrl(selectedModule.videoUrl)}
+                  title={selectedModule.title}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              </div>
+              <Button variant="outline" asChild>
+                <a
+                  href={selectedModule.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open Video in New Tab
+                </a>
+              </Button>
+            </div>
+          )}
+
+          {selectedModule.type === 'pdf' && selectedModule.pdfUrl && (
+            <div className="space-y-3 rounded-lg border border-warning/30 bg-warning/10 p-4">
+              <p className="text-sm text-warning">
+                PDF files now open in a new tab for a consistent viewer experience.
+              </p>
+              <Button onClick={() => window.open(selectedModule.pdfUrl, '_blank', 'noopener,noreferrer')}>
+                Open PDF in New Tab
+              </Button>
+            </div>
+          )}
+
+          {selectedModule.type === 'text' && selectedModule.content && (
+            <LessonContent content={selectedModule.content} />
+          )}
+        </ModuleDialog>
       )}
 
       {isEnrolled && user?.role === 'student' && (
