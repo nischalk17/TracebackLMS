@@ -53,61 +53,107 @@
       "accuracy": 0.713998566759303,
       "log_loss": 0.5710763176210529,
       "brier": 0.1931053797449395
+    },
+    "logistic_regression_skill_difficulty": {
+      "auc": 0.7236554420353141,
+      "auc_ci95": [
+        0.7191371782437941,
+        0.7272646478830836
+      ],
+      "accuracy": 0.7171097477845945,
+      "log_loss": 0.5637562996313176,
+      "brier": 0.19019375133139063
+    },
+    "logistic_regression_skill_difficulty_best_case": {
+      "auc": 0.7261161734841215,
+      "auc_ci95": [
+        0.7221384213495721,
+        0.7294380740049566
+      ],
+      "accuracy": 0.719993707723769,
+      "log_loss": 0.5619416145282947,
+      "brier": 0.18933243262530935
     }
   },
-  "calibration_logistic_regression": [
+  "skill_difficulty": {
+    "smoothing_pseudo_answers": 10.0,
+    "evaluated_with": "a random class of 30 students per skill, first 5 answers each, neutral below 10 students",
+    "draws": 3,
+    "mean_over_draws": {
+      "auc": 0.7233570334007942,
+      "accuracy": 0.7168825266984777,
+      "log_loss": 0.5640419910108836,
+      "brier": 0.19033154705374075
+    },
+    "auc_per_draw": [
+      0.7236554420353141,
+      0.7234010960795322,
+      0.7230145620875361
+    ]
+  },
+  "calibration_shipped_model": [
     {
-      "mean_predicted": 0.28617859402818785,
-      "observed_rate": 0.24851450541768613,
+      "mean_predicted": 0.2645742282405027,
+      "observed_rate": 0.2317371548409647,
       "n": 5722
     },
     {
-      "mean_predicted": 0.47208610772922316,
-      "observed_rate": 0.480859989512323,
+      "mean_predicted": 0.44283670918028206,
+      "observed_rate": 0.46984792868379655,
       "n": 5721
     },
     {
-      "mean_predicted": 0.5574329939884592,
-      "observed_rate": 0.56790770844258,
+      "mean_predicted": 0.5396623441522598,
+      "observed_rate": 0.5647614053487152,
       "n": 5721
     },
     {
-      "mean_predicted": 0.6190993864109283,
-      "observed_rate": 0.6296102080055934,
+      "mean_predicted": 0.609182096007184,
+      "observed_rate": 0.6275126726096836,
       "n": 5721
     },
     {
-      "mean_predicted": 0.6710588421710523,
-      "observed_rate": 0.6882209017825935,
+      "mean_predicted": 0.6669411107020538,
+      "observed_rate": 0.6855994407549808,
       "n": 5722
     },
     {
-      "mean_predicted": 0.7211748968850042,
-      "observed_rate": 0.7380080237223094,
-      "n": 5733
-    },
-    {
-      "mean_predicted": 0.7674808128540261,
-      "observed_rate": 0.7614293221229638,
-      "n": 5709
-    },
-    {
-      "mean_predicted": 0.8072145397080663,
-      "observed_rate": 0.7773116588009089,
+      "mean_predicted": 0.7183523618254065,
+      "observed_rate": 0.7336130047194547,
       "n": 5721
     },
     {
-      "mean_predicted": 0.8414904186354251,
-      "observed_rate": 0.8247728860936409,
-      "n": 5724
+      "mean_predicted": 0.7627090322019753,
+      "observed_rate": 0.7605313756336305,
+      "n": 5721
     },
     {
-      "mean_predicted": 0.879086671479844,
-      "observed_rate": 0.8599405490470362,
-      "n": 5719
+      "mean_predicted": 0.8038386721502598,
+      "observed_rate": 0.7979374235273553,
+      "n": 5721
+    },
+    {
+      "mean_predicted": 0.8416737191164663,
+      "observed_rate": 0.826953329837441,
+      "n": 5721
+    },
+    {
+      "mean_predicted": 0.8920868652012993,
+      "observed_rate": 0.8780146801817547,
+      "n": 5722
     }
   ],
   "coefficients": {
+    "log_n_skill": -0.04588861806857284,
+    "skill_rate": 0.23042930934134612,
+    "last_correct": 0.191154790831933,
+    "recent_rate": 0.09396542644288093,
+    "overall_rate": 0.45230380681743676,
+    "log_n_overall": -0.04033684777328911,
+    "has_history": 0.06390104142987049,
+    "skill_difficulty": 0.3302823676830831
+  },
+  "coefficients_history_only": {
     "log_n_skill": -0.07217654540231165,
     "skill_rate": 0.36563877293071106,
     "last_correct": 0.1841425846384518,

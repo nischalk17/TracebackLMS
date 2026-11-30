@@ -31,6 +31,12 @@ FEATURES = [
 ]
 
 
+# The shipped model uses the 7 history features above plus how OTHER students do on the
+# skill (difficulty.py). That needs the class's answers, so build_features does not make it.
+DIFFICULTY_FEATURE = "skill_difficulty"
+MODEL_FEATURES = [*FEATURES, DIFFICULTY_FEATURE]
+
+
 def smooth(correct: float, total: float) -> float:
     return (correct + PRIOR_WEIGHT * PRIOR) / (total + PRIOR_WEIGHT)
 
@@ -76,16 +82,20 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def next_step_features(history: list[int], overall: list[int]) -> list[float]:
+def next_step_features(
+    history: list[int], overall: list[int], difficulty: float | None = None
+) -> list[float]:
     """Features for predicting the NEXT answer, given plain 0/1 histories.
 
     `history` = this student's answers on the skill (oldest first),
     `overall` = all of their answers on any skill (oldest first).
+    `difficulty` = difficulty.difficulty_value for the skill; when given it is appended as
+    the 8th feature, matching MODEL_FEATURES.
     Used to build golden test vectors and to mirror the TypeScript code.
     """
     n = len(history)
     recent = history[-RECENT_WINDOW:]
-    return [
+    out = [
         float(np.log1p(n)),
         smooth(sum(history), n),
         float(history[-1]) if n else 0.0,
@@ -94,3 +104,6 @@ def next_step_features(history: list[int], overall: list[int]) -> list[float]:
         float(np.log1p(len(overall))),
         1.0 if n else 0.0,
     ]
+    if difficulty is not None:
+        out.append(float(difficulty))
+    return out

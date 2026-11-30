@@ -2,7 +2,7 @@
 import type { MasteryModel } from './mastery.model';
 
 export const MASTERY_MODEL: MasteryModel | null = {
-  version: 1,
+  version: 2,
   features: [
     'log_n_skill',
     'skill_rate',
@@ -11,33 +11,42 @@ export const MASTERY_MODEL: MasteryModel | null = {
     'overall_rate',
     'log_n_overall',
     'has_history',
+    'skill_difficulty',
   ],
   mean: [
     1.8236856511547137, 0.5528069850209262, 0.5505064367042658,
     0.5537325359021125, 0.6521811083611058, 4.273274886010576,
-    0.8695084376604749,
+    0.8695084376604749, 0.6586984427640578,
   ],
   scale: [
     1.1327243401279845, 0.19167141758718872, 0.4974425593487533,
     0.18596941650951812, 0.17296962073228456, 1.5410668729004342,
-    0.33684345696141244,
+    0.33684345696141244, 0.10047495593742459,
   ],
   coef: [
-    -0.07217654540231165, 0.36563877293071106, 0.1841425846384518,
-    0.09462144908509712, 0.3945260382224294, -0.06834518130907444,
-    0.06953072818380589,
+    -0.04588861806857284, 0.23042930934134612, 0.191154790831933,
+    0.09396542644288093, 0.45230380681743676, -0.04033684777328911,
+    0.06390104142987049, 0.3302823676830831,
   ],
-  intercept: 0.7423869792191963,
+  intercept: 0.7562842975619345,
   prior: 0.5,
   priorWeight: 2.0,
   recentWindow: 3,
+  difficulty: {
+    priorWeight: 10.0,
+    baseRate: 0.6582614700830486,
+    minOtherStudents: 10,
+    maxAnswersPerStudent: 5,
+  },
   trainedOn: {
     dataset: 'assistments-2009-2010-skill-builder',
     rows: 283105,
     students: 4163,
   },
   heldOut: {
-    auc: 0.7120391293358331,
-    accuracy: 0.713998566759303,
+    auc: 0.7233570334007942,
+    accuracy: 0.7168825266984777,
+    evaluatedWith:
+      'skill difficulty from a class of 30 students (mean of 3 draws)',
   },
 };

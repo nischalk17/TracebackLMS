@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
+  classDifficulty,
   computeMastery,
   confidenceFor,
   nextStepFeatures,
@@ -16,9 +17,28 @@ const golden = JSON.parse(
   ),
 ) as {
   features: string[];
+  modelFeatures: string[];
+  difficultyConfig: {
+    priorWeight: number;
+    minOtherStudents: number;
+    maxAnswersPerStudent: number;
+  };
   cases: {
     skillHistory: number[];
     overallHistory: number[];
+    features: number[];
+  }[];
+  difficultyCases: {
+    otherStudents: number;
+    correct: number;
+    answers: number;
+    baseRate: number;
+    value: number;
+  }[];
+  modelCases: {
+    skillHistory: number[];
+    overallHistory: number[];
+    difficulty: number;
     features: number[];
   }[];
 };
@@ -43,6 +63,60 @@ describe('features match the Python implementation (golden file)', () => {
     const got = nextStepFeatures(c.skillHistory, c.overallHistory);
     expect(got).toHaveLength(c.features.length);
     got.forEach((value, idx) => expect(value).toBeCloseTo(c.features[idx], 10));
+  });
+});
+
+const diffCfg = (baseRate: number) => ({
+  ...golden.difficultyConfig,
+  baseRate,
+});
+
+describe('skill difficulty matches the Python implementation (golden file)', () => {
+  it.each(golden.difficultyCases.map((c, i) => [i, c] as const))(
+    'case %i',
+    (_i, c) => {
+      const got = classDifficulty(
+        { students: c.otherStudents, correct: c.correct, answers: c.answers },
+        diffCfg(c.baseRate),
+      );
+      expect(got.value).toBeCloseTo(c.value, 10);
+      expect(got.used).toBe(
+        c.otherStudents >= golden.difficultyConfig.minOtherStudents,
+      );
+    },
+  );
+
+  it('is neutral when nobody else has answered the skill', () => {
+    expect(classDifficulty(undefined, diffCfg(0.6))).toEqual({
+      value: 0.6,
+      used: false,
+    });
+  });
+});
+
+describe('the 8-feature model vector matches the Python implementation', () => {
+  it.each(golden.modelCases.map((c, i) => [i, c] as const))(
+    'case %i',
+    (_i, c) => {
+      const got = nextStepFeatures(
+        c.skillHistory,
+        c.overallHistory,
+        undefined,
+        c.difficulty,
+      );
+      expect(got).toHaveLength(golden.modelFeatures.length);
+      got.forEach((value, idx) =>
+        expect(value).toBeCloseTo(c.features[idx], 10),
+      );
+    },
+  );
+
+  it('adds the difficulty as the last feature and leaves the others alone', () => {
+    const base = nextStepFeatures([1, 0], [1, 0, 1]);
+    const full = nextStepFeatures([1, 0], [1, 0, 1], undefined, 0.42);
+    expect(base).toHaveLength(7);
+    expect(full.slice(0, 7)).toEqual(base);
+    expect(full[7]).toBe(0.42);
   });
 });
 
@@ -103,6 +177,57 @@ describe('computeMastery', () => {
 
   it('returns nothing for a student with no answers', () => {
     expect(computeMastery([], null)).toEqual([]);
+  });
+});
+
+describe('computeMastery with the skill-difficulty feature', () => {
+  const rows = [
+    { skill: 'Generics', correct: true },
+    { skill: 'Interfaces', correct: false },
+  ];
+  // only the difficulty feature has weight: z = 3 * (difficulty - 0.6) / 0.1
+  const diffModel = model({
+    version: 2,
+    features: golden.modelFeatures,
+    mean: [0, 0, 0, 0, 0, 0, 0, 0.6],
+    scale: [1, 1, 1, 1, 1, 1, 1, 0.1],
+    coef: [0, 0, 0, 0, 0, 0, 0, 3],
+    difficulty: {
+      priorWeight: 10,
+      baseRate: 0.6,
+      minOtherStudents: 10,
+      maxAnswersPerStudent: 5,
+    },
+  });
+  const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
+  const byName = (out: ReturnType<typeof computeMastery>, s: string) =>
+    out.find((m) => m.skill === s)!;
+
+  it('uses class data when enough other students answered, and flags it', () => {
+    const stats = new Map([
+      ['Generics', { students: 12, correct: 20, answers: 40 }], // hard-ish: 0.5
+    ]);
+    const out = computeMastery(rows, diffModel, stats);
+    const expected = sigmoid((3 * ((20 + 10 * 0.6) / (40 + 10) - 0.6)) / 0.1);
+    expect(byName(out, 'Generics').mastery).toBeCloseTo(expected, 3);
+    expect(byName(out, 'Generics').usesClassData).toBe(true);
+    // no class data for Interfaces: neutral difficulty, so z = 0
+    expect(byName(out, 'Interfaces').mastery).toBeCloseTo(0.5, 3);
+    expect(byName(out, 'Interfaces').usesClassData).toBe(false);
+  });
+
+  it('ignores the class when fewer than the minimum other students answered', () => {
+    const stats = new Map([
+      ['Generics', { students: 9, correct: 0, answers: 45 }], // would be very hard
+    ]);
+    const out = computeMastery(rows, diffModel, stats);
+    expect(byName(out, 'Generics').mastery).toBeCloseTo(0.5, 3); // neutral
+    expect(byName(out, 'Generics').usesClassData).toBe(false);
+  });
+
+  it('never flags class data for a model without a difficulty block', () => {
+    const out = computeMastery(rows, model(), new Map());
+    expect(out.every((m) => m.usesClassData === false)).toBe(true);
   });
 });
 

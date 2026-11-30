@@ -9,8 +9,8 @@ import { Course } from '../entities/course.entity';
 import { Enrollment } from '../entities/enrollment.entity';
 import { QuizResponse } from '../entities/quiz.entity';
 import { MASTERY_MODEL } from './mastery-model';
-import { computeMastery, ResponseRow } from './mastery.features';
-import type { MasteryModel } from './mastery.model';
+import { ClassStats, computeMastery, ResponseRow } from './mastery.features';
+import type { DifficultyConfig, MasteryModel } from './mastery.model';
 
 @Injectable()
 export class MasteryService {
@@ -56,7 +56,10 @@ export class MasteryService {
       .addOrderBy('r.id', 'ASC')
       .getRawMany<ResponseRow>();
 
-    const skills = computeMastery(rows, this.model);
+    const classStats = this.model?.difficulty
+      ? await this.classStats(courseId, studentId, this.model.difficulty)
+      : undefined;
+    const skills = computeMastery(rows, this.model, classStats);
     return {
       courseId,
       method: this.model ? 'model' : 'estimate',
@@ -69,5 +72,52 @@ export class MasteryService {
       totalAnswers: rows.length,
       skills,
     };
+  }
+
+  /**
+   * What the OTHER students in the course did on each skill: how many students,
+   * and their first N answers each (N = the model's maxAnswersPerStudent, matching
+   * how the model was evaluated). The requesting student is excluded, so their own
+   * answers never feed their own feature. Only aggregates leave the database.
+   */
+  private async classStats(
+    courseId: string,
+    studentId: string,
+    cfg: DifficultyConfig,
+  ): Promise<Map<string, ClassStats>> {
+    const rows: {
+      skill: string;
+      students: string;
+      correct: string;
+      answers: string;
+    }[] = await this.responses.query(
+      `SELECT t.skill AS skill,
+                COUNT(DISTINCT t."studentId") AS students,
+                SUM(CASE WHEN t.correct THEN 1 ELSE 0 END) AS correct,
+                COUNT(*) AS answers
+           FROM (
+             SELECT r.skill, r."studentId", r.correct,
+                    ROW_NUMBER() OVER (
+                      PARTITION BY r."studentId", r.skill
+                      ORDER BY r."createdAt", r.id
+                    ) AS rn
+               FROM quiz_responses r
+               JOIN quizzes z ON z.id = r."quizId"
+              WHERE z."courseId" = $1 AND r."studentId" <> $2
+           ) t
+          WHERE t.rn <= $3
+          GROUP BY t.skill`,
+      [courseId, studentId, cfg.maxAnswersPerStudent],
+    );
+    return new Map(
+      rows.map((r) => [
+        r.skill,
+        {
+          students: Number(r.students),
+          correct: Number(r.correct),
+          answers: Number(r.answers),
+        },
+      ]),
+    );
   }
 }
