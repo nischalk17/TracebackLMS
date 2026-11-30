@@ -297,7 +297,15 @@ const CourseDetail = () => {
 
       {isEnrolled && user?.role === 'student' && (
         <>
-          <QuizSection courseId={course.id} onSubmitted={() => setMasteryKey((k) => k + 1)} />
+          <QuizSection
+            courseId={course.id}
+            onSubmitted={() => setMasteryKey((k) => k + 1)}
+            lessons={(course.modules ?? []).map((m) => ({ id: m.id, title: m.title }))}
+            onOpenLesson={(id) => {
+              const lesson = (course.modules ?? []).find((m) => m.id === id);
+              if (lesson) handleModuleClick(lesson);
+            }}
+          />
           <MasterySection courseId={course.id} refreshKey={masteryKey} />
         </>
       )}

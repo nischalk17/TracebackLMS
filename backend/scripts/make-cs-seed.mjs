@@ -79,6 +79,8 @@ export interface CsQuestion {
   text: string;
   options: string[];
   correctIndex: number;
+  /** Why the right answer is right; shown to students after an attempt. */
+  explanation: string;
 }
 
 export interface CsCourse {

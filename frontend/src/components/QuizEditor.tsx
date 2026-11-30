@@ -1,14 +1,29 @@
 import { useEffect, useState } from 'react';
-import { quizService, QuizDraft } from '../services/quizService';
+import { quizService, QuizDraft, RevealPolicy } from '../services/quizService';
 import { getErrorMessage } from '../utils/errors';
 import ErrorMessage from './ErrorMessage';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Select } from './ui/select';
+import { Textarea } from './ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
+
+const REVEAL_OPTIONS: { value: RevealPolicy; label: string }[] = [
+  {
+    value: 'after_attempt',
+    label: 'The right answers and explanations, after every attempt (best for learning)',
+  },
+  {
+    value: 'after_pass',
+    label: 'The right answers and explanations, only after the student passes',
+  },
+  { value: 'never', label: 'Only which questions were right or wrong (exam mode)' },
+];
 
 const emptyQuestion = () => ({
   text: '',
   skill: '',
+  explanation: '',
   options: ['', ''],
   correctIndex: 0,
 });
@@ -16,6 +31,7 @@ const emptyQuestion = () => ({
 const emptyDraft = (): QuizDraft => ({
   title: 'Course quiz',
   passingScore: 70,
+  revealAnswers: 'after_attempt',
   questions: [emptyQuestion()],
 });
 
@@ -36,10 +52,12 @@ const QuizEditor = ({ courseId }: { courseId: string }) => {
           setDraft({
             title: quiz.title,
             passingScore: quiz.passingScore,
+            revealAnswers: quiz.revealAnswers ?? 'after_attempt',
             questions: quiz.questions.map((q) => ({
               id: q.id,
               text: q.text,
               skill: q.skill ?? '',
+              explanation: q.explanation ?? '',
               options: q.options,
               correctIndex: q.correctIndex ?? 0,
             })),
@@ -145,6 +163,30 @@ const QuizEditor = ({ courseId }: { courseId: string }) => {
           </label>
         </div>
 
+        <div className="space-y-1">
+          <label className="text-sm" htmlFor="reveal-answers">
+            After a student submits, show them
+          </label>
+          <Select
+            id="reveal-answers"
+            value={draft.revealAnswers}
+            onChange={(e) =>
+              setDraft({ ...draft, revealAnswers: e.target.value as RevealPolicy })
+            }
+          >
+            {REVEAL_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            While taking the quiz, students never see the right answers or explanations. This
+            only decides what they see after submitting. Whatever you choose, they always see
+            which of their answers were right.
+          </p>
+        </div>
+
         {draft.questions.map((q, qi) => (
           <div key={qi} className="space-y-2 rounded-lg border border-border p-4">
             <div className="flex items-center gap-2">
@@ -210,6 +252,14 @@ const QuizEditor = ({ courseId }: { courseId: string }) => {
               Add option
             </Button>
             <p className="text-xs text-muted-foreground">The selected radio button is the correct answer.</p>
+            <Textarea
+              placeholder="Explanation (optional): why the right answer is right, and why a tempting wrong one is not"
+              aria-label={`Explanation for question ${qi + 1}`}
+              maxLength={1000}
+              rows={2}
+              value={q.explanation ?? ''}
+              onChange={(e) => updateQuestion(qi, { explanation: e.target.value })}
+            />
           </div>
         ))}
 

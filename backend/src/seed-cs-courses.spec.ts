@@ -52,10 +52,16 @@ describe('computer-science demo courses', () => {
         expect(q.correctIndex).toBeLessThan(q.options.length);
         expect(new Set(q.options).size).toBe(q.options.length); // no duplicate options
         expect(q.skill.length).toBeLessThanOrEqual(80); // quiz_responses.skill is varchar(80)
+        // every demo question explains its answer; the API accepts at most 1000 characters
+        expect(q.explanation.length).toBeGreaterThanOrEqual(40);
+        expect(q.explanation.length).toBeLessThanOrEqual(1000);
+        expect(q.explanation).toBe(q.explanation.trim());
         texts.add(q.text);
         perSkill.set(q.skill, (perSkill.get(q.skill) ?? 0) + 1);
       }
       expect(texts.size).toBe(12); // no duplicate questions
+      const explanations = c.quiz.questions.map((q) => q.explanation);
+      expect(new Set(explanations).size).toBe(12); // no copy-pasted explanations
       // skills are the lesson titles, two questions each
       expect([...perSkill.keys()].sort()).toEqual(
         c.lessons.map((l) => l.title).sort(),

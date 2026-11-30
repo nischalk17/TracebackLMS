@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { FileText } from 'lucide-react';
 import QuizEditor from '../components/QuizEditor';
 import ErrorMessage from '../components/ErrorMessage';
 import { getErrorMessage } from '../utils/errors';
@@ -301,71 +300,42 @@ const EditCourse = () => {
 
             {moduleForm.type === 'video' && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Video URL or Upload File</label>
+                <label htmlFor="module-video-url" className="text-sm font-medium text-foreground">
+                  Video link
+                </label>
                 <Input
+                  id="module-video-url"
                   type="url"
                   value={moduleForm.videoUrl}
                   onChange={(e) =>
                     setModuleForm({ ...moduleForm, videoUrl: e.target.value })
                   }
-                  placeholder="Enter YouTube URL or video URL"
+                  placeholder="https://www.youtube.com/watch?v=..."
                 />
-                <div className="flex items-center gap-3">
-                  <input
-                    type="file"
-                    id="video-upload"
-                    accept="video/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        const objectUrl = URL.createObjectURL(file);
-                        setModuleForm({ ...moduleForm, videoUrl: objectUrl });
-                      }
-                    }}
-                  />
-                  <label
-                    htmlFor="video-upload"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-background"
-                  >
-                    📹 Upload Video File
-                  </label>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  Paste a link. YouTube links play inside the lesson; other sites may not allow
+                  embedding. Video files cannot be uploaded.
+                </p>
               </div>
             )}
 
             {moduleForm.type === 'pdf' && (
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">PDF URL or Upload File</label>
+                <label htmlFor="module-pdf-url" className="text-sm font-medium text-foreground">
+                  PDF link
+                </label>
                 <Input
+                  id="module-pdf-url"
                   type="url"
                   value={moduleForm.pdfUrl}
                   onChange={(e) =>
                     setModuleForm({ ...moduleForm, pdfUrl: e.target.value })
                   }
-                  placeholder="Enter PDF URL"
+                  placeholder="https://example.com/notes.pdf"
                 />
-                <div className="flex items-center gap-3">
-                  <input
-                    type="file"
-                    id="pdf-upload"
-                    accept="application/pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        const objectUrl = URL.createObjectURL(file);
-                        setModuleForm({ ...moduleForm, pdfUrl: objectUrl });
-                      }
-                    }}
-                  />
-                  <label
-                    htmlFor="pdf-upload"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-background"
-                  >
-                    <FileText className="mr-1 inline h-4 w-4" aria-hidden="true" /> Upload PDF File
-                  </label>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  Paste a link to a PDF; it opens in a new tab. PDF files cannot be uploaded.
+                </p>
               </div>
             )}
 
