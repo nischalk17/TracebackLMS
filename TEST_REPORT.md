@@ -1,6 +1,6 @@
 # Traceback LMS: Test Report
 
-Run on 2026-11-27, Node 26, PostgreSQL (local, throwaway database).
+Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below were measured on this commit, not carried over.
 
 ## Summary
 
@@ -8,19 +8,19 @@ Run on 2026-11-27, Node 26, PostgreSQL (local, throwaway database).
 |---|---|---|
 | Backend | Lint (ESLint + Prettier) | Pass, 0 errors, 0 warnings |
 | Backend | Type check, build | Pass |
-| Backend | Unit tests (Jest) | **24 / 24 pass** (4 suites) |
-| Backend | E2E tests (Jest + supertest, real Postgres) | **52 / 52 pass** |
-| Backend | Migrations from an empty database, then seed (run twice to prove it is idempotent) | Pass: `InitialSchema`, `AddQuestions`, `AddAdminRole`, `AddQuizzes`, `AddQuizResponses`, `FixQuizResponseQuizId` |
+| Backend | Unit tests (Jest) | **29 / 29 pass** (5 suites) |
+| Backend | E2E tests (Jest + supertest, real Postgres) | **60 / 60 pass** (2 suites: 52 core + 8 study assistant) |
+| Backend | Migrations from an empty database, then seed (run twice to prove it is idempotent) | Pass: `InitialSchema`, `AddQuestions`, `AddAdminRole`, `AddQuizzes`, `AddQuizResponses`, `FixQuizResponseQuizId`, `AddModuleChunks` |
 | Backend | Compiled build smoke test (`node dist/main`, production mode) | Pass, see "Production smoke checks" |
 | Frontend | Lint (`--max-warnings 0`), type check, production build | Pass |
-| Frontend | UI tests (Vitest + Testing Library, jsdom), including a palette contrast test (WCAG AA, both themes) | **63 / 63 pass** (7 files) |
+| Frontend | UI tests (Vitest + Testing Library, jsdom), including a palette contrast test (WCAG AA, both themes) | **66 / 66 pass** (8 files) |
 | ML | ruff lint + format, pytest (features, leakage, golden parity, pipeline on simulated data) | **8 / 8 pass** |
 
 ## What the tests cover
 
-**Backend unit (24):** `AuthService` (hashing, lower-cased emails, default role, duplicate email, valid/invalid login), `ProgressService` (enrollment ownership, module must belong to the course, completion at 100%), `validateEnv` (JWT secret required, 32+ characters in production), and the mastery features (parity with the Python implementation through a shared golden file, model prediction, fallback estimate, confidence levels).
+**Backend unit (29):** `AuthService` (hashing, lower-cased emails, default role, duplicate email, valid/invalid login), `ProgressService` (enrollment ownership, module must belong to the course, completion at 100%), `validateEnv` (JWT secret required, 32+ characters in production), the mastery features (parity with the Python implementation through a shared golden file, model prediction, fallback estimate, confidence levels), and the study-assistant chunker and cosine similarity (empty text, packing, size limit, overlap without losing text).
 
-**Backend e2e (52):**
+**Backend e2e (52 core tests):**
 - **Auth:** public health check reports the database; registration never returns a password hash; duplicate email (409) and invalid input (400); wrong vs correct login; 401 without or with a bad token; admin role cannot be chosen at registration.
 - **Roles and ownership:** students cannot create courses; other instructors cannot edit or delete a course or its modules (IDOR); only students can enroll; malformed UUIDs return 400.
 - **Visibility:** drafts hidden from students; lesson content hidden until enrollment and for non-owner instructors; enrolled students keep access after a course is unpublished; admins can open any course with full content; the catalog leaks no password hashes.
@@ -30,12 +30,14 @@ Run on 2026-11-27, Node 26, PostgreSQL (local, throwaway database).
 - **Q&A:** non-members get 403; enrolled students can ask; only the course instructor can answer.
 - **Quizzes (5):** only the owner can create or edit; invalid answer keys and empty quizzes are rejected; students and the unenrolled never see `correctIndex`; submissions are validated (wrong count, out-of-range option, wrong type, wrong role); grading gives 100/50/0 correctly; attempt history is kept; updates replace questions; deletion returns 404 afterwards.
 - **Quiz response logging (4):** skill tags are stored and default to the course title; one response row per question is written for every attempt (6 rows for 3 attempts x 2 questions, with correct flags and the selected option); editing a quiz keeps existing question ids and the history linked to them, while removed questions leave orphaned-but-intact rows (skill snapshot and result survive); malformed question ids are rejected.
-- **Mastery (4):** per-skill mastery is reported weakest first as an estimate when no model is shipped (values checked by hand); switches to the model path when one is provided; private to enrolled students (401 / 403 for not enrolled and for instructors, 404 for unknown course); instructors see their class's weakest skills only once a skill has at least 5 answers.
+- **Mastery (4):** per-skill mastery is reported weakest first as an estimate when no model is loaded (the test unloads the shipped model itself, so it does not depend on what is shipped; values checked by hand); switches to the model path when one is provided; private to enrolled students (401 / 403 for not enrolled and for instructors, 404 for unknown course); instructors see their class's weakest skills only once a skill has at least 5 answers.
 - **Instructor analytics (2):** students, average progress and unanswered-question counts per course; scoped to the instructor's own courses; 403 for students.
 - **Admin (8):** 403 for non-admins and 401 for anonymous users; stats; user search and pagination (limits above 50 rejected); role changes apply immediately, invalid roles rejected, no self role change; moderation (unpublish, delete); user deletion cascades and self-deletion is blocked.
 - **Cleanup:** deleting a course with enrollments works (an earlier test found a 500 here, fixed with foreign-key cascades).
 
-**Frontend (16):** error-message helper (API messages, validation arrays, plain strings, network failure); API client (token attached, a failed login does not reload the page, an expired session logs out and redirects); Login page shows the server's error message and its labels are linked to the inputs; quiz taker (hidden when no quiz, submit enabled only when everything is answered, result shown, errors shown); mastery panel (bands, early-estimate flag, estimate vs trained-model wording, empty and error states).
+**Study assistant e2e (8, with a fake model, no network):** an enrolled student gets an answer with sources from that course only; another course's text never reaches the prompt and lesson text is sent as data; unenrolled students and other instructors get 403 while the owner is allowed; a missing login (401), too-short or too-long questions (400) and an unknown course (404) are rejected; status reports indexed and skipped (video/PDF) lessons; a lesson is re-embedded only when it changes and its passages are removed when it is deleted; the daily per-user cap returns 429; no provider configured returns 503 and status says unavailable.
+
+**Frontend (19):** error-message helper (API messages, validation arrays, plain strings, network failure); API client (token attached, a failed login does not reload the page, an expired session logs out and redirects); Login page shows the server's error message and its labels are linked to the inputs; quiz taker (hidden when no quiz, submit enabled only when everything is answered, result shown, errors shown); mastery panel (bands, early-estimate flag, estimate vs trained-model wording, empty and error states); study assistant card (hidden without an AI key, answer with cited and uncited sources, readable error).
 
 **ML (8):** hand-calculated feature values; no-history prior fallback; the vectorised training features equal a plain reference definition at every step; features never use future answers; golden-file consistency; the training pipeline runs end to end on simulated data with a student-level split and beats chance; a model trained on simulated data can never be exported; the simulator is reproducible.
 
@@ -44,11 +46,19 @@ Run on 2026-11-27, Node 26, PostgreSQL (local, throwaway database).
 - **Verified:** every text/background token pair meets WCAG AA in light and dark (automated test that reads the real stylesheet and also checks the RGB channels match the documented hex values); no legacy palette, gradient, glass or emoji classes remain; lint, typecheck and production build pass; the real components render with the real built stylesheet.
 - **Not verified:** the refresh has not been checked in a real browser at phone and desktop widths, and focus rings, hover states and the dark theme have not been inspected on the live pages. A manual pass through every page in both themes is still needed.
 
-## Knowledge tracing (Plan B): what is and is not verified
+## Knowledge tracing: what is and is not verified
 
-- **Verified:** the feature definitions agree between Python and TypeScript; training/evaluation code runs correctly end to end; the API and UI behave correctly with and without a model; the demo seed is deterministic and idempotent.
-- **Not yet done: real training.** The ASSISTments dataset was not available, so **no real-data metric exists yet** and none is published. The app currently ships no model and labels all mastery values as estimates. The simulated-data run (AUC around 0.71) only proves the pipeline works; it says nothing about real students.
+- **Verified:** the feature definitions agree between Python and TypeScript; training and evaluation run end to end; the API and UI behave correctly with and without a model; the demo seed is deterministic and idempotent.
+- **Real-data training done.** The model was trained and evaluated on the public ASSISTments 2009-2010 skill-builder data with a student-level split: AUC 0.712 (95% bootstrap interval 0.707 to 0.717) against 0.689 for the best baseline, on 833 held-out students. Full table, plots and limits are in [ml/README.md](ml/README.md); the numbers come from `ml/knowledge-tracing/results/results.json`.
+- **Not verified:** the model has not been tested on LMS data (the dataset is school math, the LMS teaches computer science), there is no cross-validation, and there is no comparison with a sequence model.
 - **Bug found by these tests:** `quiz_responses.quizId` was created as `varchar` without a foreign key (from the logging work), which broke any join to `quizzes`. Fixed with a data-preserving migration.
+- **Bug found by CI after the model shipped:** an e2e test assumed no model existed and failed once the real model was loaded. The test now sets the model to `null` itself.
+
+## Study assistant: what is and is not verified
+
+- **Verified:** access control, course isolation, re-indexing, the daily cap and the no-key path (e2e, fake model). The migration runs on an empty database. One live run against the real Gemini API (with the built app and the boot seed) answered a question from the lessons with a correct citation and refused an off-topic question. The boot-time demo seed (`SEED_ON_BOOT`) ran against a real database: accounts first, content a couple of seconds later.
+- **Observed, not explained:** the first question after indexing took about 28 seconds in that run (a repeat took about 1 second). Gemini returned "high demand" errors during testing, so retries are a likely cause, but this was not measured.
+- **Not verified:** retrieval quality (Recall@k, MRR) and answer faithfulness have not been evaluated, so none are claimed. PDF and video lessons are not searched. The per-user daily cap is counted in memory and resets on restart. The chat card has not been checked in a real browser.
 
 ## Issues found and fixed in the final audit
 
@@ -87,8 +97,8 @@ Run on 2026-11-27, Node 26, PostgreSQL (local, throwaway database).
 
 - **The UI was not exercised in a real browser** (no browser tooling was available). Frontend behavior is covered by the jsdom tests above, lint, type checks and the production build. Manual check: log in as each demo role and walk the flows (create a course, add a quiz, enroll, take the quiz, ask and answer a question, use the Admin page).
 - **Docker / `docker compose up`:** not run (Docker is not installed on the development machine). Verify in a Codespace.
-- **GitHub Actions:** the workflow has not run on GitHub yet.
-- **Neon, Render and Vercel:** not deployed or tested.
+- **GitHub Actions:** the workflow runs on every push (it caught the model/test mismatch above); this report does not reproduce its results.
+- **Neon, Render and Vercel:** deployed by the repository owner; the live site was not tested as part of this report.
 - **Load, performance and penetration testing** were not done.
 
 ## Known remaining risks

@@ -2,7 +2,7 @@
 
 *Find where it went wrong.*
 
-A learning platform for computer science. Instructors build skill-tagged courses and quizzes; students see where they are strong and where they need practice, and instructors see where a whole class is struggling. Built with React, NestJS and PostgreSQL, with role-based access, a documented REST API and a mastery-tracking pipeline (the model is not yet trained on real data, so mastery is shown as a labeled estimate).
+A learning platform for computer science. Instructors build skill-tagged courses and quizzes; students see where they are strong and where they need practice, and instructors see where a whole class is struggling. Built with React, NestJS and PostgreSQL, with role-based access, a documented REST API, a **knowledge-tracing model** trained on real student data (ASSISTments, held-out AUC 0.712) that powers per-skill mastery, and an **AI study assistant** that answers from a course's own lessons. See [Machine learning](#machine-learning).
 
 The name is the Python/JavaScript term for the report of where a program failed. Here it means the same thing for a learner: trace a wrong answer back to the skill behind it.
 
@@ -14,7 +14,7 @@ The name is the Python/JavaScript term for the report of where a program failed.
 - **Instructor analytics:** per course, enrolled students, average progress and unanswered questions.
 - **Admin:** a dashboard with platform stats, a searchable and paginated user list (change roles, delete users) and course moderation (unpublish, delete). Admins cannot change or delete themselves.
 - **Quizzes:** instructors build one multiple-choice quiz per course (passing score, 2-6 options per question); enrolled students take it, get an instant score and per-question feedback, and keep an attempt history. The answer key never reaches students. Each question has a skill tag, and every answer is logged per question (the data behind the planned mastery tracking). Editing a quiz keeps existing question ids, so a student's answer history survives edits.
-- **Mastery tracking:** students see predicted mastery per skill (weakest first, with early-estimate warnings); instructors see their class's weakest skills per course. Until a model trained on real data is shipped, the numbers are smoothed-accuracy **estimates** and are labeled that way. See [ml/README.md](ml/README.md) for the model, evaluation method and current status.
+- **Mastery tracking:** students see predicted mastery per skill (weakest first, with early-estimate warnings); instructors see their class's weakest skills per course. The percentage comes from a logistic-regression model trained on public ASSISTments data, and the card says so with the dataset name and held-out AUC. A student with no history on a skill gets a smoothed-accuracy **estimate**, labeled as one. Method and limits: [Machine learning](#machine-learning) and [ml/README.md](ml/README.md).
 - **Study assistant ("Ask this course"):** answers a student's question using only the course's **text** lessons and lists the passages it used, marking which it cited. Lessons are split into passages, embedded with Google Gemini, stored in Postgres and searched by cosine similarity. The model is told to say "That is not covered in this course." instead of guessing, and lesson text is sent as data, not instructions. Access: enrolled students, the course's own instructor, admins. Limits: 10 questions per minute and 30 per user per day (configurable). Video and PDF lessons are not searched, and the UI says how many were skipped. It is off (hidden) unless `GEMINI_API_KEY` is set. Answers are AI-generated and can be wrong.
 - **Course Q&A:** enrolled students ask questions on a course; only that course's instructor can answer. Non-members get a 403.
 - **Access rules:** drafts are visible only to their owner and admins; lesson content stays hidden until the student enrolls (students keep access if a course is later unpublished).
@@ -29,7 +29,7 @@ The name is the Python/JavaScript term for the report of where a program failed.
 | Frontend | React 18, TypeScript, Vite, Redux Toolkit, React Router, Tailwind CSS, React Hook Form + zod, Axios |
 | Backend | NestJS 11, TypeORM, Passport JWT, class-validator, Swagger, Helmet, Throttler |
 | Database | PostgreSQL 16 (migrations + seed script) |
-| ML | Python (pandas, scikit-learn) for training and evaluation; the exported model is evaluated in TypeScript inside the API, so there is no extra service to host |
+| ML | Python (pandas, scikit-learn, matplotlib) for training and evaluation; the exported logistic-regression model runs in TypeScript inside the API, so there is no extra service to host. Study assistant: Google Gemini (free tier) for embeddings and answers |
 | Tooling | Jest (unit + e2e with supertest), Vitest, pytest, ESLint, Prettier, ruff, Docker Compose, GitHub Actions |
 
 ## Architecture
@@ -38,9 +38,16 @@ The name is the Python/JavaScript term for the report of where a program failed.
 flowchart LR
   B[Browser<br/>React SPA] -- "HTTPS + Bearer JWT" --> A[NestJS API]
   A --> G{Global guards<br/>Throttler, JWT, Roles}
-  G --> M[Auth / Courses / Enrollments / Progress]
+  G --> M[Auth / Courses / Enrollments / Progress / Quizzes]
+  G --> K[Mastery module<br/>logistic regression in TypeScript]
+  G --> S[Study assistant module]
   M -- TypeORM --> D[(PostgreSQL)]
+  K -- "reads quiz_responses" --> D
+  S -- "chunks + embeddings" --> D
+  S -- "embed + generate (HTTPS)" --> L[Google Gemini API]
 ```
+
+Training is offline (see [Machine learning](#machine-learning)). The API never calls a Python service: the trained coefficients are committed as a TypeScript file.
 
 ## Data model
 
@@ -59,6 +66,7 @@ erDiagram
   QUIZ_ATTEMPT ||--o{ QUIZ_RESPONSE : "answer per question"
   USER ||--o{ QUIZ_ATTEMPT : takes
   MODULE ||--o{ PROGRESS : "progress on"
+  MODULE ||--o{ MODULE_CHUNK : "split into passages"
   USER {
     uuid id PK
     string email UK
@@ -116,9 +124,106 @@ erDiagram
     bool isCompleted
     float completionPercentage
   }
+  MODULE_CHUNK {
+    uuid id PK
+    uuid courseId
+    int position
+    text text
+    jsonb embedding
+    string sourceHash
+  }
 ```
 
 `ENROLLMENT (studentId, courseId)` and `PROGRESS (enrollmentId, moduleId)` are unique pairs.
+
+## Machine learning
+
+Two features use ML. Both are described honestly here, including what is **not** measured.
+
+### 1. Knowledge tracing: per-skill mastery
+
+**Task.** Predict whether a student's *next* answer on a skill will be correct, from their quiz history. The LMS shows that probability as *mastery*.
+
+```mermaid
+flowchart LR
+  A[ASSISTments 2009-2010<br/>public dataset] --> B[Clean: drop rows without a skill,<br/>one row per answer]
+  B --> C[Features from history only<br/>7 skill-agnostic features]
+  C --> D[Student-level split<br/>80% train / 20% test]
+  D --> E[Baselines + logistic regression]
+  E --> F[Metrics, plots, results.json]
+  E --> G[Export coefficients<br/>mastery-model.ts]
+  G --> H[NestJS computes mastery<br/>from quiz_responses]
+```
+
+**Data.** 283,105 answers from 4,163 students across 112 skills (public ASSISTments 2009-2010 "skill builder" set). The raw file is never committed.
+
+**Features (all computed from earlier answers only).** The model never sees a skill id, because the dataset's ids do not exist in the LMS. That is what lets it apply to skills it has never seen.
+
+| Feature | Meaning |
+|---|---|
+| `skill_rate` | Smoothed accuracy on this skill |
+| `overall_rate` | Smoothed accuracy across all skills |
+| `last_correct` | Was the last answer on this skill correct |
+| `recent_rate` | Smoothed accuracy over the last 3 answers on this skill |
+| `log_n_skill`, `log_n_overall` | log(1 + number of previous answers) on the skill / overall |
+| `has_history` | Whether the student has tried this skill before |
+
+Accuracies are smoothed toward 0.5 with weight 2, so one lucky answer does not read as 100%.
+
+**Evaluation.** Students are split into train and test sets, so no student appears in both (3,330 train, 833 test students, 57,213 test answers). Splitting by row would leak a student's habits into the test set and inflate every number.
+
+| Model | AUC (95% CI) | Accuracy | Log loss | Brier |
+|---|---|---|---|---|
+| Majority class | 0.500 (0.500 to 0.500) | 0.658 | 0.643 | 0.225 |
+| Overall-accuracy heuristic | 0.673 (0.669 to 0.678) | 0.693 | 0.595 | 0.203 |
+| Skill-accuracy heuristic | 0.689 (0.685 to 0.694) | 0.684 | 0.613 | 0.212 |
+| **Logistic regression (shipped)** | 0.712 (0.707 to 0.717) | 0.714 | 0.571 | 0.193 |
+
+AUC intervals come from a 200-sample bootstrap over the test answers. Lower log loss and Brier are better.
+
+![AUC by model](ml/knowledge-tracing/results/model_comparison.png)
+
+| ROC curve | Calibration |
+|---|---|
+| ![ROC curve on held-out students](ml/knowledge-tracing/results/roc.png) | ![Calibration plot](ml/knowledge-tracing/results/calibration.png) |
+
+**How to read this.** The model ranks answers better than every baseline, and its interval does not overlap the best baseline's, so the gain is real. It is also modest: 0.712 against 0.689 for "just use the student's accuracy on this skill". Calibration (do 70% predictions come true 70% of the time?) is close to the diagonal, which matters because the UI shows a percentage to a student. The lowest-probability decile is slightly over-confident (0.29 predicted, 0.25 observed). The largest coefficients are `overall_rate` and `skill_rate`: how the student does in general and on this skill predict most of the outcome.
+
+**How it ships.** Logistic regression is a dot product plus a sigmoid, so the trained coefficients are exported to `backend/src/mastery/mastery-model.ts` and evaluated inside the API (no Python service, no cold start). The Python and TypeScript feature code are pinned to the same numbers by a shared golden file and tests. If no model is loaded, or a student has no history, the API falls back to a smoothed accuracy and the UI labels it an **estimate**.
+
+**Limits.**
+- ASSISTments is school math; the LMS teaches computer science. The model learns how history predicts the next answer, not subject content. It has **not** been validated on LMS data.
+- One dataset, one split. No cross-validation, and no comparison with a sequence model (DKT/GRU).
+- The seeded demo learners (`Simulated Learner NN`) are synthetic. Their numbers show that the screens work, not that the model is accurate.
+
+Reproduce it: see [ml/README.md](ml/README.md).
+
+### 2. Study assistant: "Ask this course"
+
+Retrieval-augmented generation (RAG) over the course's own lessons.
+
+```mermaid
+sequenceDiagram
+  participant S as Student
+  participant A as NestJS API
+  participant D as PostgreSQL
+  participant G as Gemini
+  S->>A: question (JWT)
+  A->>A: access check (enrolled / owner / admin)
+  A->>D: lessons changed? re-embed passages
+  A->>G: embed question
+  A->>D: load course passages
+  A->>A: top 5 by cosine similarity
+  A->>G: passages as data + question, answer only from them
+  G-->>A: answer with [n] citations
+  A-->>S: answer + passages searched (cited ones marked)
+```
+
+- **Indexing:** text lessons are split into passages (about 900 characters, paragraph-aware) and embedded with `gemini-embedding-001`. Vectors are stored as JSON in Postgres and searched in the API. A content hash means a lesson is re-embedded only when it changes.
+- **Answering:** the model must cite passages like `[1]` and say "That is not covered in this course." when the passages do not answer. Lesson text and the question are passed as data, and the prompt tells the model to ignore instructions inside them.
+- **Safety and cost controls:** enrolled students, the course's own instructor and admins only; retrieval is restricted to that course (tested); 10 questions per minute and 30 per user per day; hidden unless `GEMINI_API_KEY` is set. Overloaded models are retried and fall back to another model.
+- **Tested:** e2e tests with a fake model cover access control, course isolation, re-indexing, the daily cap and the no-key case. One live run against the real API answered a question correctly with a citation and refused an off-topic one.
+- **Not measured:** retrieval quality (Recall@k, MRR) and answer faithfulness have **not** been evaluated, so no such numbers are claimed. Video and PDF lessons are not searched. Answers are AI-generated and can be wrong.
 
 ## Quick start
 
@@ -183,13 +288,13 @@ Anyone can also register as a student or an instructor. Choosing the instructor 
 ```bash
 cd backend
 npm run lint && npm run typecheck
-npm test                    # unit tests (auth, progress, env validation)
+npm test                    # unit tests (auth, progress, env validation, mastery features, chunker)
 npm run test:e2e            # API flows against a real Postgres (TEST_DB_* env vars, default lms_test on localhost:5432)
 cd ../frontend && npm run lint && npm test && npm run build   # UI tests: Vitest + Testing Library
-cd ../ml && ruff check . && pytest                            # feature and pipeline tests
+cd ../ml && ruff check . && pytest                            # feature and pipeline tests (no dataset needed)
 ```
 
-The e2e suite covers registration/login, role checks, ownership (IDOR) checks, draft visibility, enrollment, content gating, progress tracking, quizzes (grading, answer-key secrecy), Q&A permissions, instructor analytics, admin moderation, and concurrency edge cases (double enroll, double sign-up). CI runs all of the above on every push.
+The e2e suite covers registration/login, role checks, ownership (IDOR) checks, draft visibility, enrollment, content gating, progress tracking, quizzes (grading, answer-key secrecy), mastery, the study assistant (access control, course isolation, daily cap; with a fake model), Q&A permissions, instructor analytics, admin moderation, and concurrency edge cases (double enroll, double sign-up). CI runs all of the above on every push.
 
 ## Deployment (free tier)
 
@@ -204,7 +309,7 @@ Planned in this order, one branch per step, each merged and deployable on its ow
 | Step | What | Status |
 |---|---|---|
 | 1. Foundations | Log every quiz answer per question with a skill tag, so there is real data to learn from | Done |
-| 2. Knowledge tracing | Predict the chance a student answers the next question correctly; show per-skill mastery to students and the class's weakest skills to instructors. Pipeline, API and UI are built and tested; the model has **not** been trained on real data yet, so the app shows labeled estimates. See [ml/README.md](ml/README.md) | Built, real training pending |
+| 2. Knowledge tracing | Predict the chance a student answers the next question correctly; show per-skill mastery to students and the class's weakest skills to instructors. Trained on real ASSISTments data (held-out AUC 0.712 vs 0.689 for the best baseline) and shipped; not validated on LMS data. See [Machine learning](#machine-learning) | Done |
 | 3. UI refresh | A calmer, more distinctive visual identity: a defined colour palette as design tokens, readable typography, no template-style gradients or glass effects, accessible contrast in light and dark mode. See [Design](#design) | Built, awaiting review |
 | 4. Course study assistant | An "ask this course" assistant that answers only from the course's own lessons and cites them (Gemini free tier). Built and tested with a fake model plus one live run; the planned retrieval evaluation (Recall@k, MRR across embedding models and chunk sizes) is **not** done, so no retrieval-quality numbers are claimed | Built, evaluation pending |
 
@@ -212,6 +317,9 @@ Evaluated and deliberately left out for now: at-risk student prediction, similar
 
 ## What I'd do next
 
+- Evaluate retrieval for the study assistant: a hand-written question set with a gold passage per question, then Recall@k and MRR across embedding models and chunk sizes.
+- Validate mastery on LMS data once real students have answered enough questions (does predicted mastery match later answers?), and compare against a sequence model (DKT).
+- Index PDF and video lessons for the study assistant (needs safe fetching: block private addresses, cap size and time).
 - Refresh tokens in httpOnly cookies instead of a token in localStorage (needs `SameSite=None` cookies and CSRF handling because the web app and API live on different domains).
 - File uploads for PDFs and thumbnails (needs external object storage; free hosts have ephemeral disks).
 - Notifications when a question is answered, and threaded Q&A replies.

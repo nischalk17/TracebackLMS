@@ -2,6 +2,8 @@
 
 Predicts whether a student's **next** answer on a skill will be correct, from their quiz history. The LMS shows that probability as per-skill *mastery*.
 
+This folder is the offline half: data preparation, features, training, evaluation, and the export of the trained model. The online half (evaluating the model inside the API) lives in `backend/src/mastery/`.
+
 ## Status
 
 | Piece | State |
@@ -10,19 +12,50 @@ Predicts whether a student's **next** answer on a skill will be correct, from th
 | Training and evaluation pipeline (student-level split, baselines, bootstrap CI, calibration) | Done and tested on simulated data |
 | Training on real data (ASSISTments 2009-2010 skill builder) | Done. Results below, reproduced by `train.py` |
 | Model shipped in the app | Logistic regression, exported to `backend/src/mastery/mastery-model.ts`. The UI labels it as a model and shows the dataset and held-out AUC. Users with no history still get a labeled estimate |
+| Sequence model (GRU/DKT) | Not built. See "Next steps" |
+| Validation on LMS data | Not done. There are not enough real answers yet |
 
 ## Results (real data, held-out students)
 
-Data: 283,105 answers from 4,163 students and 112 skills, after dropping rows without a skill and duplicate rows of multi-skill problems. Student-level split: 3,330 students train, 833 test (57,213 test answers, seed 42). Base rate correct: 0.658. AUC interval is a 200-sample bootstrap on the test answers.
+Data: 283,105 answers from 4,163 students and 112 skills, after dropping rows without a skill and duplicate rows of multi-skill problems. Student-level split: 3,330 students train, 833 test (57,213 test answers, seed 42). Base rate correct: 0.658. The AUC interval is a 200-sample bootstrap over the test answers.
 
 | Model | AUC (95% CI) | Accuracy | Log loss | Brier |
 |---|---|---|---|---|
 | Majority class | 0.500 (0.500 to 0.500) | 0.658 | 0.643 | 0.225 |
 | Overall-accuracy heuristic | 0.673 (0.669 to 0.678) | 0.693 | 0.595 | 0.203 |
 | Skill-accuracy heuristic | 0.689 (0.685 to 0.694) | 0.684 | 0.613 | 0.212 |
-| Logistic regression (shipped) | 0.712 (0.707 to 0.717) | 0.714 | 0.571 | 0.193 |
+| **Logistic regression (shipped)** | **0.712 (0.707 to 0.717)** | **0.714** | **0.571** | **0.193** |
 
-Plots: `knowledge-tracing/results/roc.png` and `calibration.png`. The model is slightly over-confident for the lowest-probability decile (mean predicted 0.29 vs observed 0.25). This is one split of one dataset: no cross-validation and no test on LMS data.
+![AUC by model](knowledge-tracing/results/model_comparison.png)
+
+| ROC curve | Calibration |
+|---|---|
+| ![ROC curve on held-out students](knowledge-tracing/results/roc.png) | ![Calibration plot](knowledge-tracing/results/calibration.png) |
+
+All numbers above are copied from `knowledge-tracing/results/results.json`, which `train.py` writes. The charts come from `train.py` and `plot_comparison.py`.
+
+### How to read the results
+
+- **AUC** is the chance that a randomly chosen correct answer is ranked above a randomly chosen wrong one (0.5 is guessing). **Log loss** and **Brier** score the probabilities themselves, so they punish confident wrong predictions. Lower is better for both.
+- **Accuracy is a weak metric here.** 65.8% of answers are correct, so always predicting "correct" scores 0.658. The model's 0.714 is a gain of about 5.6 points over that floor, not over 50%.
+- **The gain is real but modest.** The model's interval (0.707 to 0.717) does not overlap the best baseline's (0.685 to 0.694), so the improvement is not noise. In practice, how well a student did on this skill so far already explains most of what the model knows.
+- **Calibration** asks whether a 70% prediction comes true about 70% of the time. The curve sits close to the diagonal, which matters because the UI shows a percentage to a student. The lowest-probability decile is slightly over-confident (mean predicted 0.29, observed 0.25).
+
+### What the model learned
+
+Coefficients on standardised features (from `results.json`). A larger positive value means the feature pushes the predicted chance of a correct answer up.
+
+| Feature | Coefficient |
+|---|---|
+| `overall_rate` | +0.395 |
+| `skill_rate` | +0.366 |
+| `last_correct` | +0.184 |
+| `recent_rate` | +0.095 |
+| `has_history` | +0.070 |
+| `log_n_overall` | -0.068 |
+| `log_n_skill` | -0.072 |
+
+The two accuracy rates dominate. The two count features have small negative coefficients. One possible explanation (not tested) is that in a skill builder, students who answer many questions on one skill are often the ones still struggling to reach the mastery threshold. Either way, do not read it as "practice hurts".
 
 ## Models compared
 
@@ -33,11 +66,46 @@ All evaluated on a **student-level** train/test split (no student appears in bot
 3. Skill-accuracy heuristic (running accuracy on the skill being asked)
 4. Logistic regression on seven skill-agnostic features
 
-A sequence model (GRU/DKT) is planned but deliberately not built yet; it needs PyTorch and the logistic baseline should be measured first.
-
 ### Why skill-agnostic features
 
-ASSISTments skill ids do not exist in the LMS, so the model never sees a skill id. It sees the student's history on the skill being asked about plus their overall history: `log_n_skill`, `skill_rate`, `last_correct`, `recent_rate`, `overall_rate`, `log_n_overall`, `has_history` (definitions in `knowledge-tracing/features.py`). Accuracies are smoothed toward a prior of 0.5 with weight 2. The same definitions are implemented in `backend/src/mastery/mastery.features.ts` and both are tested against `knowledge-tracing/golden.json`.
+ASSISTments skill ids do not exist in the LMS, so the model never sees a skill id. It sees the student's history on the skill being asked about plus their overall history:
+
+| Feature | Meaning |
+|---|---|
+| `log_n_skill` | log(1 + previous attempts on this skill) |
+| `skill_rate` | smoothed accuracy on this skill |
+| `last_correct` | was the last attempt on this skill correct (0 if none) |
+| `recent_rate` | smoothed accuracy over the last 3 attempts on this skill |
+| `overall_rate` | smoothed accuracy across all skills |
+| `log_n_overall` | log(1 + previous attempts on any skill) |
+| `has_history` | 1 if the student already attempted this skill |
+
+Accuracies are smoothed toward a prior of 0.5 with weight 2, so a single answer does not read as 0% or 100%. Definitions are in `knowledge-tracing/features.py`. The same definitions are implemented in `backend/src/mastery/mastery.features.ts`, and both are tested against `knowledge-tracing/golden.json`.
+
+### Pitfalls this pipeline avoids
+
+- **Leakage across students:** the split is by student, and an assertion fails if a student appears on both sides.
+- **Leakage across time:** features for an answer use only earlier answers. A test changes the future and checks that no earlier feature moves.
+- **Duplicate rows:** the export repeats a row for every skill of a multi-skill problem. The loader keeps one row per `order_id`, otherwise the same answer would count twice.
+- **Training/serving skew:** training uses vectorised pandas code and the API uses a plain loop in TypeScript. A shared golden file and a test that checks the vectorised version against a plain reference keep them identical.
+- **Reporting only the fancy model:** baselines are always reported next to it.
+
+## Repository layout
+
+```
+ml/
+  README.md
+  requirements.txt, pyproject.toml          pandas, scikit-learn, matplotlib; ruff and pytest settings
+  knowledge-tracing/
+    features.py                             feature definitions (single source of truth)
+    train.py                                load, split, train, evaluate, write results, export model
+    plot_comparison.py                      AUC bar chart from results.json
+    synthetic.py                            simulated students (pipeline tests and demo seed only)
+    make_golden.py, golden.json             shared test vectors for Python and TypeScript
+    test_features.py                        8 tests
+    results/                                results.json, roc.png, calibration.png, model_comparison.png
+    data/                                   the dataset (gitignored, never committed)
+```
 
 ## Run it
 
@@ -56,22 +124,33 @@ cd knowledge-tracing && python train.py --synthetic --out results_synthetic
 
 ### Real training (needs the dataset)
 
-1. Download the public **ASSISTments 2009-2010 "skill builder"** dataset (the official page is https://sites.google.com/site/assistmentsdata/; the `edudata` project mirrors it as `assistment-2009-2010-skill`, file `2009_skill_builder_data_corrected.zip`). The CSV inside is named `skill_builder_data_corrected.csv`; save it as `skill_builder_data.csv` (columns include `order_id`, `user_id`, `skill_id`, `correct`).
-2. Put it at `ml/knowledge-tracing/data/skill_builder_data.csv`. The `data/` folder is gitignored; raw data is never committed.
+1. Get the public **ASSISTments 2009-2010 "skill builder"** dataset. The official page is https://sites.google.com/site/assistmentsdata/. The `edudata` project also mirrors it as `assistment-2009-2010-skill`; the file is `2009_skill_builder_data_corrected.zip` on `base.ustc.edu.cn/data/ASSISTment/`. (The `edudata` command-line tool itself failed to start in testing because of a dependency version problem, so the file was downloaded directly.)
+2. Unzip it. The CSV inside is named `skill_builder_data_corrected.csv`. Save it as `ml/knowledge-tracing/data/skill_builder_data.csv`. The `data/` folder is gitignored; raw data is never committed. The file is read as `latin-1` and needs the columns `order_id`, `user_id`, `skill_id`, `correct`.
 3. Train, evaluate and export the model for the API:
 
 ```bash
 cd ml/knowledge-tracing
 python train.py --data data/skill_builder_data.csv \
     --export-ts ../../backend/src/mastery/mastery-model.ts
+python plot_comparison.py          # redraw the AUC bar chart
 ```
 
-This writes `results/results.json`, `results/roc.png` and `results/calibration.png`, and regenerates `backend/src/mastery/mastery-model.ts`. After that the API switches from "estimate" to "model" automatically and the UI says which dataset the model was trained on and its held-out AUC.
+This writes `results/results.json`, `results/roc.png` and `results/calibration.png`, and regenerates `backend/src/mastery/mastery-model.ts`. The API then switches from "estimate" to "model" automatically, and the UI shows the dataset name and its held-out AUC. The run is seeded (`--seed 42`) and the environment (Python, numpy, pandas, scikit-learn versions) is recorded in `results.json`.
 
-Data preparation: rows without a skill are dropped, and one row is kept per interaction (the export repeats a row per skill of multi-skill problems).
+`--synthetic` and `--export-ts` cannot be combined: a model trained on simulated data can never be exported.
 
 ## Honest limitations
 
-- ASSISTments is school math; the LMS teaches other subjects. The model learns *how history predicts the next answer*, not subject content, which is why it transfers at all, but it is not validated on LMS data.
-- Real LMS users start with no history; mastery for them is an estimate until they answer a few questions (the UI flags early estimates).
-- The demo data in the seed (the `Simulated Learner NN` accounts and the demo student's history) is **simulated**, not real students.
+- **Domain gap.** ASSISTments is school math; the LMS teaches computer science. The model learns *how history predicts the next answer*, not subject content, which is why it transfers at all, but it is not validated on LMS data.
+- **One dataset, one split.** No cross-validation and no second dataset.
+- **No time features.** The data has response times and hint counts; the model ignores them, so it does not know whether an answer was a quick recall or a long struggle.
+- **Cold start.** A real LMS user starts with no history; mastery for them is a smoothed estimate until they answer a few questions (the UI flags early estimates).
+- **Mastery is a prediction, not a measurement.** It is the chance of getting the next question right, not a certified skill level.
+- **Simulated demo data.** The seeded `Simulated Learner NN` accounts and the demo student's history are synthetic, and are never used for any reported metric.
+
+## Next steps
+
+- Compare against a sequence model (a small GRU, the DKT approach) now that the logistic baseline is measured. It needs PyTorch, so it stays offline and the exported weights would need a different serving path.
+- Add item difficulty and response-time features.
+- Check calibration and ranking on real LMS answers once there are enough of them.
+- Run k-fold cross-validation over students to give an error bar on the split itself.
