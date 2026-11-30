@@ -9,3 +9,5 @@ process.env.DB_PASSWORD = process.env.TEST_DB_PASSWORD ?? 'postgres';
 process.env.DB_NAME = process.env.TEST_DB_NAME ?? 'lms_test';
 process.env.DB_SYNCHRONIZE = 'true';
 delete process.env.DATABASE_URL;
+// the real per-minute limit is 10; the assistant e2e asks more than that
+process.env.ASSISTANT_RATE_LIMIT = '1000';

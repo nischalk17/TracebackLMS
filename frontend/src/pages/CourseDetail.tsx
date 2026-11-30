@@ -9,6 +9,7 @@ import { convertToEmbedUrl } from '../utils/videoUtils';
 import QuestionsSection from '../components/QuestionsSection';
 import QuizSection from '../components/QuizSection';
 import MasterySection from '../components/MasterySection';
+import StudyAssistant from '../components/StudyAssistant';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -316,6 +317,10 @@ const CourseDetail = () => {
           <QuizSection courseId={course.id} onSubmitted={() => setMasteryKey((k) => k + 1)} />
           <MasterySection courseId={course.id} refreshKey={masteryKey} />
         </>
+      )}
+
+      {course && (isEnrolled || (user?.role === 'instructor' && course.instructor.id === user.id)) && (
+        <StudyAssistant courseId={course.id} />
       )}
 
       {course && (isEnrolled || (user?.role === 'instructor' && course.instructor.id === user.id)) && (
