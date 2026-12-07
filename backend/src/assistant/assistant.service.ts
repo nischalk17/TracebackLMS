@@ -161,7 +161,20 @@ export class AssistantService {
       );
     }
     this.checkQuota(user.id);
+    try {
+      return await this.answer(courseId, question);
+    } catch (e) {
+      this.refundQuota(user.id); // a failed call must not use up the student's day
+      throw e;
+    }
+  }
 
+  private refundQuota(userId: string) {
+    const entry = this.usage.get(userId);
+    if (entry && entry.count > 0) entry.count -= 1;
+  }
+
+  private async answer(courseId: string, question: string) {
     await this.ensureIndexed(courseId);
     const all = await this.chunks.find({ where: { courseId } });
     if (!all.length) {
