@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traceback LMS: results and how it works</title>
+  <meta name="description" content="Evidence behind Traceback LMS: a knowledge-tracing mastery model trained on ASSISTments data and a retrieval-based study assistant, with results, limits and how to reproduce them.">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#top">Traceback LMS</a>
+      <nav aria-label="Sections">
+        <a href="#about">Overview</a>
+        <a href="#results">Results</a>
+        <a href="#heatmap">Heatmap</a>
+        <a href="#how">How it works</a>
+        <a href="#limits">Limits</a>
+        <a href="#reproduce">Reproduce</a>
+      </nav>
+      <button id="theme" class="icon-btn" type="button">Theme</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap" id="top">
+      <section class="hero">
+        <h1>Traceback LMS</h1>
+        <p class="tag">Find where it went wrong.</p>
+        <p class="lead">A learning platform for computer science. It predicts, per skill, whether a student's next answer will be correct, and it answers questions using only a course's own lessons. This page is the evidence behind both, including what did not work. Every number on it is read from the project's committed result files.</p>
+        <div class="btn-row">
+          <a class="btn primary" href="https://traceback-lms.vercel.app">Open the live demo</a>
+          <a class="btn" href="https://github.com/nischalk17/TracebackLMS">Source on GitHub</a>
+          <a class="btn" href="https://tracebacklms.onrender.com/docs">API docs</a>
+        </div>
+        <p class="muted small note-cold">The demo's API runs on a free tier and sleeps when idle, so the first request can take up to a minute. This page needs no server.</p>
+        <ul class="kpis" id="kpis" aria-label="Headline results"></ul>
+      </section>
+    </div>
+
+    <div class="wrap">
+      <section class="block" id="about">
+        <div class="sec-head">
+          <h2>What it is</h2>
+          <p>Three parts, one codebase. The research parts are measured; the product parts are tested.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <h3>A working LMS</h3>
+            <p>React, NestJS and PostgreSQL. Student, instructor and admin roles with instructor approval, quizzes with a per-question review, and a documented REST API. Deployed on Vercel and Render.</p>
+          </article>
+          <article class="card">
+            <h3>Per-skill mastery</h3>
+            <p>A logistic-regression model trained on <span data-v="rows"></span> answers from <span data-v="students"></span> students in the public ASSISTments 2009-2010 data. It runs inside the API as a dot product and a sigmoid, so no ML service is needed.</p>
+          </article>
+          <article class="card">
+            <h3>A course study assistant</h3>
+            <p>Answers from a course's own text lessons, with citations, and a refusal when the lessons do not cover the question. Retrieval is evaluated on a <span data-v="nAnswerable"></span>-question benchmark.</p>
+          </article>
+        </div>
+        <div class="shots" id="shots" aria-label="Screenshots of the app"></div>
+      </section>
+
+      <section class="block" id="results">
+        <div class="sec-head">
+          <h2>Results explorer</h2>
+          <p>Pick a question. Each chart has a table view, and hovering or focusing a mark shows its exact values.</p>
+        </div>
+        <div class="filters">
+          <div class="seg tabs" role="tablist" aria-label="Result sets" id="tabs"></div>
+        </div>
+        <div id="panels"><p class="loading">Loading results...</p></div>
+      </section>
+
+      <section class="block" id="heatmap">
+        <div class="sec-head">
+          <h2>Retrieval heatmap</h2>
+          <p>Each cell is one benchmark question under one retrieval setup. The number is the position of the first passage that contains the evidence. Positions 1 to 5 count as found, because the assistant reads the top <span data-v="topK"></span> passages. Use the arrow keys to move through the grid.</p>
+        </div>
+        <div id="heatmap-root"></div>
+        <p class="sr-only" id="hm-live" aria-live="polite"></p>
+      </section>
+
+      <section class="block" id="how">
+        <div class="sec-head">
+          <h2>How it works</h2>
+          <p>Training happens offline in Python. The trained coefficients are committed as a TypeScript file, so the API never calls a Python service.</p>
+        </div>
+        <h3>From raw answers to a mastery number</h3>
+        <ol class="flow">
+          <li><b>Clean</b><span>Keep one row per answer; drop rows with no skill.</span></li>
+          <li><b>Split by student</b><span>Train and test students never overlap, so one student's habits cannot leak into the test.</span></li>
+          <li><b>Eight features</b><span>Seven come from the student's earlier answers only; one is how other students do on the skill.</span></li>
+          <li><b>Fit and compare</b><span>Baselines, logistic regression, then a GRU and a DKT under a rule fixed beforehand.</span></li>
+          <li><b>Export</b><span>Coefficients go into <code>mastery-model.ts</code>; golden-file tests pin Python and TypeScript to the same numbers.</span></li>
+          <li><b>Serve</b><span>The API scores a student from their quiz history and the class's answers, and labels weak data as an estimate.</span></li>
+        </ol>
+        <div class="two">
+          <div class="fig">
+            <h3>The eight features</h3>
+            <div class="tbl"><table>
+              <thead><tr><th scope="col">Feature</th><th scope="col" style="text-align:left">Meaning</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">skill_rate</th><td style="white-space:normal;text-align:left">Smoothed accuracy on this skill</td></tr>
+                <tr><th scope="row">overall_rate</th><td style="white-space:normal;text-align:left">Smoothed accuracy across all skills</td></tr>
+                <tr><th scope="row">last_correct</th><td style="white-space:normal;text-align:left">Was the last answer on this skill correct</td></tr>
+                <tr><th scope="row">recent_rate</th><td style="white-space:normal;text-align:left">Smoothed accuracy over the last 3 answers on this skill</td></tr>
+                <tr><th scope="row">log_n_skill, log_n_overall</th><td style="white-space:normal;text-align:left">How many answers so far, on the skill and overall</td></tr>
+                <tr><th scope="row">has_history</th><td style="white-space:normal;text-align:left">Whether the student tried this skill before</td></tr>
+                <tr><th scope="row">skill_difficulty</th><td style="white-space:normal;text-align:left">How other students do on this skill; neutral with fewer than <span data-v="minOthers"></span> others; never includes the scored student</td></tr>
+              </tbody>
+            </table></div>
+            <p class="takeaway muted small">The model never sees a skill id, because ASSISTments ids do not exist in the LMS. That is what lets it apply to skills it has never seen.</p>
+          </div>
+          <div>
+            <h3>The study assistant</h3>
+            <ol class="flow half">
+              <li><b>Index</b><span>Text lessons are split into passages of about <span data-v="chunk"></span> characters and embedded with <code data-v="embedModel"></code>. A content hash means a lesson is re-embedded only when it changes.</span></li>
+              <li><b>Retrieve</b><span>The question is embedded and compared to the course's passages by cosine similarity; the top <span data-v="topK"></span> are kept.</span></li>
+              <li><b>Answer</b><span>The model gets the passages as data and must cite them like [1], or say "That is not covered in this course."</span></li>
+              <li><b>Guard</b><span>Enrolled students, the course's instructor and admins only; retrieval is limited to that course; per-user rate limits.</span></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="limits">
+        <div class="sec-head">
+          <h2>Limits and honesty</h2>
+          <p>What these results do not show matters as much as what they do.</p>
+        </div>
+        <div class="two">
+          <div>
+            <ul class="clean">
+              <li><b>Domain gap.</b> ASSISTments is school mathematics; the LMS teaches computer science. The model learns how history predicts the next answer, not subject content. It has not been validated on LMS data.</li>
+              <li><b>One dataset.</b> Cross-validation gives an error bar, but there is no second dataset.</li>
+              <li><b>Simulated classes.</b> The class-based feature was evaluated on random groups of ASSISTments students, not real cohorts.</li>
+              <li><b>Synthetic demo learners.</b> The demo's simulated learners show that the screens work, not that the model is accurate.</li>
+              <li><b>Neural-network runs vary slightly.</b> A re-run of the GRU and DKT moved their per-fold AUC by at most 0.0021; the decision did not change.</li>
+            </ul>
+          </div>
+          <div>
+            <ul class="clean">
+              <li><b>Small, synthetic retrieval benchmark.</b> <span data-v="nAnswerable"></span> questions over <span data-v="nLessons"></span> lessons, written by one author (an AI assistant) and reviewed by me, not independently. It is nearly saturated: one question is missed.</li>
+              <li><b>Keywords are hard to beat here.</b> A plain BM25 baseline is statistically indistinguishable from the shipped embedding setup on this benchmark, so it is not evidence that embeddings beat keywords.</li>
+              <li><b>Answer faithfulness is not evaluated.</b> Only whether the right passage is retrieved.</li>
+              <li><b>Many comparisons.</b> <span data-v="nArms"></span> setups were compared; a lone significant difference would deserve suspicion.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout">
+          <p><b>AI assistance.</b> The computer-science lessons, code examples, quiz questions and explanations, and the retrieval benchmark's lessons and questions, were written with an AI assistant (Claude) and reviewed by me. They have not been checked by an independent subject-matter expert. Parts of the code, tests, documentation and this page were also written with an AI assistant. The study assistant itself calls Google Gemini and says on screen that its answers are AI-generated.</p>
+          <p style="margin:0"><b>Re-checked.</b> The training, cross-validation, ablation and retrieval results were re-run from the raw data and the embedding cache on 2026-12-07 and matched the committed result files. The logistic and baseline rows matched exactly; the neural networks matched to within 0.0021 AUC per fold.</p>
+        </div>
+      </section>
+
+      <section class="block" id="reproduce">
+        <div class="sec-head">
+          <h2>Reproduce it</h2>
+          <p>The raw ASSISTments file is public and is never committed. Everything else is in the repository.</p>
+        </div>
+        <pre><code># mastery model: train, evaluate and export (a few minutes)
+cd ml/knowledge-tracing
+python train.py --data data/skill_builder_data.csv --out results
+
+# class-based feature experiment (needs results/cv_results.json)
+python skill_difficulty_experiment.py --data data/skill_builder_data.csv
+
+# retrieval evaluation (embeddings are cached; the first run calls the Gemini API)
+cd ../retrieval-eval
+python evaluate.py</code></pre>
+        <p class="muted">Full instructions, tests and the decision rules are in <a href="https://github.com/nischalk17/TracebackLMS/blob/main/ml/README.md">ml/README.md</a> and <a href="https://github.com/nischalk17/TracebackLMS/blob/main/ml/retrieval-eval/README.md">ml/retrieval-eval/README.md</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>MIT licence. Copyright 2026 Nischal Dhoj Kunwar (<a href="https://github.com/nischalk17">@nischalk17</a>). Fonts: Figtree and Bricolage Grotesque, SIL Open Font License 1.1.</p>
+      <p class="small">This page is generated from <code>ml/**/results/*.json</code>. A build check fails if the README's numbers disagree with those files.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
