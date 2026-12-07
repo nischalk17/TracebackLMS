@@ -1,0 +1,66 @@
+name: Pages
+
+# Builds the static results site from the committed result files. Pull requests only
+# build and check it; pushes to main also publish it to GitHub Pages.
+# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "ml/**/results/**"
+      - "ml/retrieval-eval/questions.json"
+      - "screenshots/**"
+      - "README.md"
+      - "ml/README.md"
+      - "ml/retrieval-eval/README.md"
+      - "backend/src/mastery/mastery-model.ts"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "ml/**/results/**"
+      - "README.md"
+      - "ml/README.md"
+      - "ml/retrieval-eval/README.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Fails if the numbers typed in the READMEs disagree with the result files the site reads.
+      - run: node site/verify.mjs
+      - run: node site/build.mjs
+      - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
