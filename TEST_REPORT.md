@@ -1,6 +1,6 @@
 # Traceback LMS: Test Report
 
-Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below were measured on this commit, not carried over.
+First run on 2026-11-30 (Node 26, PostgreSQL on a local throwaway database); sections were added through 2026-12-07. Counts were re-checked on 2026-12-07 (see "Re-verification on 2026-12-07" below); the end-to-end count (85) is confirmed by the passing CI run on `main`, not re-run locally on that date.
 
 ## Summary
 
@@ -8,9 +8,9 @@ Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below
 |---|---|---|
 | Backend | Lint (ESLint + Prettier) | Pass, 0 errors, 0 warnings |
 | Backend | Type check, build | Pass |
-| Backend | Unit tests (Jest) | **72 / 72 pass** (6 suites) |
+| Backend | Unit tests (Jest) | **77 / 77 pass** (7 suites) |
 | Backend | E2E tests (Jest + supertest, real Postgres) | **85 / 85 pass** (5 suites: 52 core + 8 study assistant + 4 class-based mastery + 12 instructor approval + 9 quiz feedback) |
-| Backend | Migrations from an empty database, then seed (run twice to prove it is idempotent) | Pass: `InitialSchema`, `AddQuestions`, `AddAdminRole`, `AddQuizzes`, `AddQuizResponses`, `FixQuizResponseQuizId`, `AddModuleChunks` |
+| Backend | Migrations from an empty database, then seed (run twice to prove it is idempotent) | Pass: `InitialSchema`, `AddQuestions`, `AddAdminRole`, `AddQuizzes`, `AddQuizResponses`, `FixQuizResponseQuizId`, `AddModuleChunks`, `AddInstructorRequests`, `AddQuizFeedback` (9 in total) |
 | Backend | Compiled build smoke test (`node dist/main`, production mode) | Pass, see "Production smoke checks" |
 | Frontend | Lint (`--max-warnings 0`), type check, production build | Pass |
 | Frontend | UI tests (Vitest + Testing Library, jsdom), including a palette contrast test (WCAG AA, both themes) | **109 / 109 pass** (14 files) |
@@ -18,7 +18,7 @@ Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below
 
 ## What the tests cover
 
-**Backend unit (67):** `AuthService` (hashing, lower-cased emails, default role, duplicate email, valid/invalid login), `ProgressService` (enrollment ownership, module must belong to the course, completion at 100%), `validateEnv` (JWT secret required, 32+ characters in production), the mastery features (parity with the Python implementation through a shared golden file, model prediction, fallback estimate, confidence levels), the skill-difficulty feature (golden parity with Python for the difficulty values, the neutral rule below 10 other students, and the full 8-feature vector; mastery with and without class data), and the study-assistant chunker and cosine similarity (empty text, packing, size limit, overlap without losing text, and identical output to the Python port used by the retrieval evaluation on 7 edge cases and 18 lessons x 4 chunk sizes).
+**Backend unit (77 in total; the main groups):** `AuthService` (hashing, lower-cased emails, default role, duplicate email, valid/invalid login), `ProgressService` (enrollment ownership, module must belong to the course, completion at 100%), `validateEnv` (JWT secret required, 32+ characters in production), the mastery features (parity with the Python implementation through a shared golden file, model prediction, fallback estimate, confidence levels), the skill-difficulty feature (golden parity with Python for the difficulty values, the neutral rule below 10 other students, and the full 8-feature vector; mastery with and without class data), and the study-assistant chunker and cosine similarity (empty text, packing, size limit, overlap without losing text, and identical output to the Python port used by the retrieval evaluation on 7 edge cases and 18 lessons x 4 chunk sizes).
 
 **Backend e2e (52 core tests):**
 - **Auth:** public health check reports the database; registration never returns a password hash; duplicate email (409) and invalid input (400); wrong vs correct login; 401 without or with a bad token; admin role cannot be chosen at registration.
@@ -41,14 +41,14 @@ Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below
 
 **Study assistant e2e (8, with a fake model, no network):** an enrolled student gets an answer with sources from that course only; another course's text never reaches the prompt and lesson text is sent as data; unenrolled students and other instructors get 403 while the owner is allowed; a missing login (401), too-short or too-long questions (400) and an unknown course (404) are rejected; status reports indexed and skipped (video/PDF) lessons; a lesson is re-embedded only when it changes and its passages are removed when it is deleted; the daily per-user cap returns 429; no provider configured returns 503 and status says unavailable.
 
-**Frontend (61):** error-message helper (API messages, validation arrays, plain strings, network failure); API client (token attached, a failed login does not reload the page, an expired session logs out and redirects); Login page shows the server's error message and its labels are linked to the inputs; quiz taker (hidden when no quiz, submit enabled only when everything is answered, result shown, errors shown); mastery panel (bands, early-estimate flag, estimate vs trained-model wording, a note only on the skills where class data was used, empty and error states); study assistant card (hidden without an AI key, answer with cited and uncited sources, readable error).
+**Frontend (109 in total; the first groups, newer components are described in the sections below):** error-message helper (API messages, validation arrays, plain strings, network failure); API client (token attached, a failed login does not reload the page, an expired session logs out and redirects); Login page shows the server's error message and its labels are linked to the inputs; quiz taker (hidden when no quiz, submit enabled only when everything is answered, result shown, errors shown); mastery panel (bands, early-estimate flag, estimate vs trained-model wording, a note only on the skills where class data was used, empty and error states); study assistant card (hidden without an AI key, answer with cited and uncited sources, readable error).
 
 **ML (43):** hand-calculated feature values; no-history prior fallback; the vectorised training features equal a plain reference definition at every step; features never use future answers; golden-file consistency; the training pipeline runs end to end on simulated data with a student-level split and beats chance; a model trained on simulated data can never be exported; the simulator is reproducible; sequence models (needs PyTorch): windows cover every answer exactly once and never mix students, **a prediction never depends on the answer at that step or any later one** (flip an answer, earlier predictions do not move; checked for the GRU and the DKT), and outputs are valid probabilities; skill difficulty (6 tests, no PyTorch): leave-one-student-out removes exactly the scored student's own answers (hand-calculated), changing only that student's answers does not change their own feature, smoothing toward the base rate, class sampling caps students and answers per student, unseen skills fall back to the base rate, and the cross-validation folds are student-level and cover every student once; golden parity for the difficulty values and the 8-feature vector, the neutral rule below 10 other students, and that the 8th feature is appended without touching the first seven; retrieval evaluation (22 tests, no network): the corpus has 3 courses of 6 lessons in plain ASCII, the question set has the planned shape, **every evidence string occurs exactly once in the lesson it names and nowhere else in the course**, unanswerable questions use terms absent from the course, the Python chunker reproduces the golden file, chunks never exceed the limit and keep every word, and the hit rule, recall, MRR, ranking ties, cosine, BM25, rank fusion, bootstrap and AUC match hand-calculated values. The validators caught a real typo in a gold sentence while the questions were being written.
 
 ## UI refresh: what is and is not verified
 
 - **Verified:** every text/background token pair meets WCAG AA in light and dark (automated test that reads the real stylesheet and also checks the RGB channels match the documented hex values); no legacy palette, gradient, glass or emoji classes remain; lint, typecheck and production build pass; the real components render with the real built stylesheet.
-- **Not verified:** the refresh has not been checked in a real browser at phone and desktop widths, and focus rings, hover states and the dark theme have not been inspected on the live pages. A manual pass through every page in both themes is still needed.
+- **Not verified:** the refresh has not been checked in a real browser at phone and desktop widths, and focus rings, hover states and the dark theme have not been inspected on the live pages.
 
 ## Knowledge tracing: what is and is not verified
 
@@ -64,7 +64,7 @@ Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below
 
 - **Verified:** access control, course isolation, re-indexing, the daily cap and the no-key path (e2e, fake model). The migration runs on an empty database. One live run against the real Gemini API (with the built app and the boot seed) answered a question from the lessons with a correct citation and refused an off-topic question. The boot-time demo seed (`SEED_ON_BOOT`) ran against a real database: accounts first, content a couple of seconds later.
 - **Observed, not explained:** the first question after indexing took about 28 seconds in that run (a repeat took about 1 second). Gemini returned "high demand" errors during testing, so retries are a likely cause, but this was not measured.
-- **Not verified:** retrieval quality (Recall@k, MRR) and answer faithfulness have not been evaluated, so none are claimed. PDF and video lessons are not searched. The per-user daily cap is counted in memory and resets on restart. The chat card has not been checked in a real browser.
+- **Not verified:** answer faithfulness has not been evaluated, so none is claimed (retrieval quality was evaluated later; see "Retrieval evaluation"). PDF and video lessons are not searched. The per-user daily cap is counted in memory and resets on restart. The chat card was later used on the live site (see "Re-verification on 2026-12-07").
 
 ## README screenshots and two more fixes they uncovered
 
@@ -140,11 +140,20 @@ Run on 2026-11-30, Node 26, PostgreSQL (local, throwaway database). Counts below
 
 ## Not tested (be aware)
 
-- **The UI was not exercised in a real browser** (no browser tooling was available). Frontend behavior is covered by the jsdom tests above, lint, type checks and the production build. Manual check: log in as each demo role and walk the flows (create a course, add a quiz, enroll, take the quiz, ask and answer a question, use the Admin page).
+- **The first version of this report did not exercise the UI in a real browser.** Later sections (screenshots, quiz feedback, instructor approval) record Chrome checks, and phone widths were emulated only; Firefox, Safari and Edge were not used. Frontend behavior is also covered by the jsdom tests above, lint, type checks and the production build.
 - **Docker / `docker compose up`:** not run (Docker is not installed on the development machine). Verify in a Codespace.
 - **GitHub Actions:** the workflow runs on every push (it caught the model/test mismatch above); this report does not reproduce its results.
 - **Neon, Render and Vercel:** deployed by me; the live site was not tested as part of this report.
 - **Load, performance and penetration testing** were not done.
+
+## Re-verification on 2026-12-07
+
+- **Reported numbers re-checked against the raw results:** every table in the README, `ml/README.md` and `ml/retrieval-eval/README.md` was compared with `results.json`, `cv_results.json`, `ablations.json`, `skill_difficulty.json` and the retrieval `results.json`; the exported `mastery-model.ts` coefficients equal those in `results.json`.
+- **Reproduced from the raw data** (outputs written elsewhere, committed results untouched): `train.py` on the ASSISTments file (99 numeric fields, identical), the skill-difficulty cross-validation (150 fields, identical), the retrieval evaluation from the embedding cache with the network blocked (2,333 fields, identical), and `compare_models.py` with PyTorch (logistic regression and the heuristics identical; the GRU within 0.0005 AUC per fold and the DKT within 0.0021, which is ordinary CPU training variation). The GRU gain over logistic regression came out at +0.0060 on average (committed +0.0059), still below the 0.01 bar, so the decision is unchanged. The GRU's per-fold gain range came out at +0.0053 to +0.0071 against +0.0053 to +0.0066 committed, so treat that range as approximate.
+- **Exploratory ablations also re-run:** the logistic regression, skill-difficulty and skill one-hot results are identical in every fold (mean AUC 0.7138, 0.7282, 0.7313; one-hot closes 52% of the gap to the DKT). The 60-epoch GRU on fold 0 gave 0.7293 at best epoch 43 against 0.7295 committed, a gain over logistic regression of +0.0098 against +0.0101, so that fold sits right at the 0.01 bar either way; the conclusion (no claim made) is unchanged.
+- **Tests:** backend unit 77/77 and frontend 109/109 run locally; Python 39 passed plus 4 PyTorch tests (43); the 85 end-to-end tests are confirmed by the GitHub Actions run on `main` (backend, frontend and ML jobs all green).
+- **Live site:** the web app and API respond. The study assistant initially failed on the deployed API because the Render service was in Singapore and Gemini's free tier refused requests from that region ("User location is not supported"). The error handling was fixed so the real cause is logged and shown, the service was recreated in Oregon, and a question on the live site then returned a cited answer.
+- **Not re-checked:** the `npm audit` advisory counts below (they change over time), and the quiz-review, instructor-approval and overlay fixes on the live site in a browser.
 
 ## Known remaining risks
 

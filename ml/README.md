@@ -124,7 +124,7 @@ Training: Adam, window of 100 answers, up to 20 epochs with early stopping on a 
 
 ![5-fold cross-validated AUC](knowledge-tracing/results/cv_comparison.png)
 
-**Result: the GRU does not ship.** It beats logistic regression in all 5 folds, but only by +0.0053 to +0.0066 (mean +0.0059), below the 0.01 bar. The extra complexity of serving a recurrent network (a TypeScript port or an ONNX runtime in the API) is not worth that. The DKT wins every fold by +0.0308 to +0.0358 (mean +0.0335), but it cannot be used here.
+**Result: the GRU does not ship.** It beats logistic regression in all 5 folds, but only by +0.0053 to +0.0066 (mean +0.0059), below the 0.01 bar. (A later re-run gave +0.0053 to +0.0071, mean +0.0060: neural-network training on a CPU varies slightly between runs, so quote these to two or three decimals. The decision is the same.) The extra complexity of serving a recurrent network (a TypeScript port or an ONNX runtime in the API) is not worth that. The DKT wins every fold by +0.0308 to +0.0358 (mean +0.0335), but it cannot be used here.
 
 The cross-validation also gives the error bar the single split lacked: logistic regression scores 0.714 +- 0.004 across folds, so the earlier single-split 0.712 is ordinary variation.
 
@@ -143,7 +143,7 @@ Two questions came up once the numbers were in. These runs are **not part of the
 
 Skill identity alone closes about 52% of the gap between logistic regression and the DKT, and a single difficulty number per skill closes most of that. The rest of the gap is plausibly sequence modeling on top of skill identity, but these runs cannot separate the two.
 
-2. **Was the GRU undertrained?** All 5 folds ran the full 20 epochs, and the best epoch was the last allowed one (20) in 4 of them (19 in the fifth), so it was still improving. On fold 0 only, allowing up to 60 epochs gave AUC 0.7295 (best epoch 43), against 0.7260 at 20 epochs and 0.7194 for logistic regression: a gain of +0.0101 on that fold. It was not run on the other folds, so the pre-set rule is **not** met and no claim is made. Even if it held on every fold it would only just reach the bar.
+2. **Was the GRU undertrained?** All 5 folds ran the full 20 epochs, and the best epoch was the last allowed one (20) in 4 of them (19 in the fifth), so it was still improving. On fold 0 only, allowing up to 60 epochs gave AUC 0.7295 (best epoch 43), against 0.7260 at 20 epochs and 0.7194 for logistic regression: a gain of +0.0101 on that fold (a later re-run gave 0.7293 at best epoch 43, a gain of +0.0098, just under 0.01 on that fold, so this is within run-to-run variation). It was not run on the other folds, so the pre-set rule is **not** met and no claim is made. Even if it held on every fold it would only just reach the bar.
 
 **What this suggests for the LMS.** The cheapest real improvement is not a bigger network but a **skill-difficulty feature**: how the class does on that skill. In the LMS it would have to be computed from the platform's own answers (excluding the student being scored), and classes are small, so it would be noisy. It was then tested (next section) and integrated.
 
@@ -224,7 +224,7 @@ ml/
     test_sequence.py                        4 tests (need PyTorch; skipped in CI)
     synthetic.py                            simulated students (pipeline tests and demo seed only)
     make_golden.py, golden.json             shared test vectors for Python and TypeScript
-    test_features.py                        8 tests
+    test_features.py                        11 tests
     results/                                results.json, cv_results.json, ablations.json, skill_difficulty.json and the PNG charts
     data/                                   the dataset (gitignored, never committed)
 ```
