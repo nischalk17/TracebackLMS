@@ -38,6 +38,18 @@ describe('GeminiProvider failures', () => {
     );
   });
 
+  it('says so when the server is in a region the provider does not serve', async () => {
+    fetchMock.mockImplementation(() =>
+      reply(400, {
+        error: { message: 'User location is not supported for the API use.' },
+      }),
+    );
+    await expect(new GeminiProvider().embed(['q'], 'query')).rejects.toThrow(
+      /not available from this server's region/,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('reports the free quota being used up', async () => {
     fetchMock.mockImplementation(() =>
       reply(429, { error: { message: 'quota' } }),

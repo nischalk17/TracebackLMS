@@ -33,6 +33,11 @@ const BUSY = 'The study assistant is busy right now. Try again in a minute.';
  */
 export function unavailable(f?: GeminiFailure) {
   if (!f) return new ServiceUnavailableException(BUSY);
+  if (/location is not supported/i.test(f.detail)) {
+    return new ServiceUnavailableException(
+      "The study assistant is not available from this server's region (the AI provider's free tier does not accept requests from it). Please tell the course owner.",
+    );
+  }
   if ([400, 401, 403].includes(f.status)) {
     return new ServiceUnavailableException(
       'The study assistant is not set up correctly on this server (the AI provider rejected its request or API key). Please tell the course owner.',
