@@ -209,12 +209,12 @@ Accuracies are smoothed toward 0.5 with weight 2, so one lucky answer does not r
 | Model | AUC (95% CI) | Accuracy | Log loss | Brier |
 |---|---|---|---|---|
 | Majority class | 0.500 (0.500 to 0.500) | 0.658 | 0.643 | 0.225 |
-| Overall-accuracy heuristic | 0.673 (0.669 to 0.678) | 0.693 | 0.595 | 0.203 |
-| Skill-accuracy heuristic | 0.689 (0.685 to 0.694) | 0.684 | 0.613 | 0.212 |
-| Logistic regression, history only | 0.712 (0.707 to 0.717) | 0.714 | 0.571 | 0.193 |
-| **Logistic regression + skill difficulty (shipped)** | 0.724 (0.719 to 0.727) | 0.717 | 0.564 | 0.190 |
+| Overall-accuracy heuristic | 0.673 (0.654 to 0.690) | 0.693 | 0.595 | 0.203 |
+| Skill-accuracy heuristic | 0.689 (0.673 to 0.704) | 0.684 | 0.613 | 0.212 |
+| Logistic regression, history only | 0.712 (0.695 to 0.730) | 0.714 | 0.571 | 0.193 |
+| **Logistic regression + skill difficulty (shipped)** | 0.724 (0.709 to 0.739) | 0.717 | 0.564 | 0.190 |
 
-AUC intervals come from a 200-sample bootstrap over the test answers. Lower log loss and Brier are better. The shipped row scores test students the way the LMS would see them: skill difficulty comes from a random class of 30 students per skill (first 5 answers each, neutral below 10 students), the interval is for one such class, and the mean AUC over 3 random classes is 0.723. With difficulty from all training students (best case) the AUC is 0.726.
+AUC intervals come from a 1,000-resample bootstrap over the 833 test students (whole students are resampled, because one student's answers are correlated). Lower log loss and Brier are better. The shipped row scores test students the way the LMS would see them: skill difficulty comes from a random class of 30 students per skill (first 5 answers each, neutral below 10 students), the interval is for one such class, and the mean AUC over 3 random classes is 0.723. With difficulty from all training students (best case) the AUC is 0.726.
 
 ![AUC by model](ml/knowledge-tracing/results/model_comparison.png)
 

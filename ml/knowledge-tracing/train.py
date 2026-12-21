@@ -98,15 +98,36 @@ def plain_metrics(y: np.ndarray, p: np.ndarray) -> dict:
     }
 
 
-def metrics(y: np.ndarray, p: np.ndarray, rng: np.random.Generator) -> dict:
-    p = np.clip(p, 1e-6, 1 - 1e-6)
+N_BOOT = 1000
+
+
+def student_bootstrap_auc(
+    y: np.ndarray, p: np.ndarray, groups: np.ndarray, rng: np.random.Generator
+) -> list[float]:
+    """AUC of N_BOOT resamples of whole STUDENTS (cluster bootstrap).
+
+    Answers from one student are correlated, so resampling single answers would treat them as
+    independent and give intervals that are too narrow. Resampling students keeps each
+    student's answers together.
+    """
+    order = np.argsort(groups, kind="stable")
+    ys, ps, gs = y[order], p[order], groups[order]
+    starts = np.r_[0, np.flatnonzero(np.diff(gs)) + 1]
+    ends = np.r_[starts[1:], len(gs)]
+    n_students = len(starts)
     boots = []
-    n = len(y)
-    for _ in range(200):
-        idx = rng.integers(0, n, n)
-        if y[idx].min() == y[idx].max():
+    for _ in range(N_BOOT):
+        pick = rng.integers(0, n_students, n_students)
+        idx = np.concatenate([np.arange(starts[i], ends[i]) for i in pick])
+        if ys[idx].min() == ys[idx].max():
             continue
-        boots.append(roc_auc_score(y[idx], p[idx]))
+        boots.append(roc_auc_score(ys[idx], ps[idx]))
+    return boots
+
+
+def metrics(y: np.ndarray, p: np.ndarray, groups: np.ndarray, rng: np.random.Generator) -> dict:
+    p = np.clip(p, 1e-6, 1 - 1e-6)
+    boots = student_bootstrap_auc(y, p, groups, rng)
     lo, hi = np.percentile(boots, [2.5, 97.5]) if boots else (float("nan"),) * 2
     return {
         "auc": float(roc_auc_score(y, p)),
@@ -168,6 +189,7 @@ def main() -> int:
     train_idx, test_idx = next(splitter.split(data, groups=data["user_id"]))
     train, test = data.iloc[train_idx], data.iloc[test_idx]
     y_train, y_test = train["correct"].to_numpy(), test["correct"].to_numpy()
+    groups_test = test["user_id"].to_numpy()
     assert set(train["user_id"]).isdisjoint(test["user_id"]), "student leaked across split"
 
     # previous shipped model: the 7 history features only
@@ -219,11 +241,17 @@ def main() -> int:
             "log_loss": float(log_loss(y_test, const_p)),
             "brier": float(brier_score_loss(y_test, const_p)),
         },
-        "overall_accuracy_heuristic": metrics(y_test, test["overall_rate"].to_numpy(), rng),
-        "skill_accuracy_heuristic": metrics(y_test, test["skill_rate"].to_numpy(), rng),
-        "logistic_regression": metrics(y_test, p_history, rng),
-        "logistic_regression_skill_difficulty": metrics(y_test, p_model, rng),
-        "logistic_regression_skill_difficulty_best_case": metrics(y_test, p_best_case, rng),
+        "overall_accuracy_heuristic": metrics(
+            y_test, test["overall_rate"].to_numpy(), groups_test, rng
+        ),
+        "skill_accuracy_heuristic": metrics(
+            y_test, test["skill_rate"].to_numpy(), groups_test, rng
+        ),
+        "logistic_regression": metrics(y_test, p_history, groups_test, rng),
+        "logistic_regression_skill_difficulty": metrics(y_test, p_model, groups_test, rng),
+        "logistic_regression_skill_difficulty_best_case": metrics(
+            y_test, p_best_case, groups_test, rng
+        ),
     }
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -238,6 +266,10 @@ def main() -> int:
         "test_rows": int(len(test)),
         "base_rate_correct": float(data["correct"].mean()),
         "split": {"kind": "student-level", "test_size": args.test_size, "seed": args.seed},
+        "auc_ci": {
+            "method": "percentile bootstrap resampling whole test students",
+            "resamples": N_BOOT,
+        },
         "models": results,
         "skill_difficulty": {
             "smoothing_pseudo_answers": K,

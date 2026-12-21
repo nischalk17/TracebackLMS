@@ -20,15 +20,15 @@ This folder is the offline half: data preparation, features, training, evaluatio
 
 ## Results (real data, held-out students)
 
-Data: 283,105 answers from 4,163 students and 112 skills, after dropping rows without a skill and duplicate rows of multi-skill problems. Student-level split: 3,330 students train, 833 test (57,213 test answers, seed 42). Base rate correct: 0.658. The AUC interval is a 200-sample bootstrap over the test answers.
+Data: 283,105 answers from 4,163 students and 112 skills, after dropping rows without a skill and duplicate rows of multi-skill problems. Student-level split: 3,330 students train, 833 test (57,213 test answers, seed 42). Base rate correct: 0.658. The AUC interval is a 1,000-resample bootstrap over the test students (whole students are resampled, because one student's answers are correlated). An earlier version resampled single answers, which gave intervals about three times too narrow.
 
 | Model | AUC (95% CI) | Accuracy | Log loss | Brier |
 |---|---|---|---|---|
 | Majority class | 0.500 (0.500 to 0.500) | 0.658 | 0.643 | 0.225 |
-| Overall-accuracy heuristic | 0.673 (0.669 to 0.678) | 0.693 | 0.595 | 0.203 |
-| Skill-accuracy heuristic | 0.689 (0.685 to 0.694) | 0.684 | 0.613 | 0.212 |
-| Logistic regression, history features only (previous model) | 0.712 (0.707 to 0.717) | 0.714 | 0.571 | 0.193 |
-| **Logistic regression + skill difficulty (shipped)** | 0.724 (0.719 to 0.727) | 0.717 | 0.564 | 0.190 |
+| Overall-accuracy heuristic | 0.673 (0.654 to 0.690) | 0.693 | 0.595 | 0.203 |
+| Skill-accuracy heuristic | 0.689 (0.673 to 0.704) | 0.684 | 0.613 | 0.212 |
+| Logistic regression, history features only (previous model) | 0.712 (0.695 to 0.730) | 0.714 | 0.571 | 0.193 |
+| **Logistic regression + skill difficulty (shipped)** | 0.724 (0.709 to 0.739) | 0.717 | 0.564 | 0.190 |
 
 ![AUC by model](knowledge-tracing/results/model_comparison.png)
 
@@ -44,7 +44,7 @@ All numbers above are copied from `knowledge-tracing/results/results.json`, whic
 
 - **AUC** is the chance that a randomly chosen correct answer is ranked above a randomly chosen wrong one (0.5 is guessing). **Log loss** and **Brier** score the probabilities themselves, so they punish confident wrong predictions. Lower is better for both.
 - **Accuracy is a weak metric here.** 65.8% of answers are correct, so always predicting "correct" scores 0.658. The shipped model's 0.717 is about 5.9 points above that floor, not above 50%.
-- **The gain is real but modest.** The shipped model's interval (0.719 to 0.727) does not overlap the best baseline's (0.685 to 0.694), so the improvement is not noise. It beats the previous history-only model by +0.012 AUC on this split; the 5-fold average gain is +0.009 (see below), and that is the number to quote. In practice, how the student did overall and on this skill, plus how hard the class finds the skill, explain most of what the model knows.
+- **The gain is real but modest.** The shipped model's interval (0.709 to 0.739) does not overlap the best baseline's (0.673 to 0.704). A paired bootstrap over students on the same split puts the gain over the history-only model at +0.012 (95% interval 0.010 to 0.014), so the improvement is not noise on this split. It beats the previous history-only model by +0.012 AUC on this split; the 5-fold average gain is +0.009 (see below), and that is the number to quote. In practice, how the student did overall and on this skill, plus how hard the class finds the skill, explain most of what the model knows.
 - **Calibration** asks whether a 70% prediction comes true about 70% of the time. The curve sits close to the diagonal, which matters because the UI shows a percentage to a student. The lowest-probability decile is slightly over-confident (mean predicted 0.26, observed 0.23).
 
 ### What the model learned
