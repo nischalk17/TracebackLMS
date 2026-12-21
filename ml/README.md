@@ -289,6 +289,7 @@ python plot_skill_difficulty.py
 - **No time features.** The data has response times and hint counts; the model ignores them, so it does not know whether an answer was a quick recall or a long struggle.
 - **Class-dependent.** A student's mastery now depends on classmates' aggregate answers where at least 10 other students have answered the skill. Small courses fall back to the neutral value, and real cohorts (answer counts, skill tagging) may differ from the simulated classes used to evaluate it.
 - **Cold start.** A real LMS user starts with no history; mastery for them is a smoothed estimate until they answer a few questions (the UI flags early estimates).
+- **Pooled AUC overstates how well one student is ranked.** On the held-out split, the median per-student AUC is 0.62 (343 test students with at least 30 answers; 12% score below 0.5), against the pooled 0.724. Treat a student's percentage as a rough guide. Computed by `research_deliverables/evidence/scripts/verify_kt.py` (output in `research_deliverables/evidence/verify_kt_output.json`), a single split, not part of `train.py`.
 - **Mastery is a prediction, not a measurement.** It is the chance of getting the next question right, not a certified skill level.
 - **Simulated demo data.** The seeded `Simulated Learner NN` accounts and the demo student's history are synthetic, and are never used for any reported metric.
 
