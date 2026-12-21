@@ -26,3 +26,15 @@ _site/
 # Private talk material
 SLIDES.md
 Traceback-LMS-slides.pptx
+
+# Research deliverables: private writing guide
+research_deliverables/TracebackLMS_Paper_Writing_Guide.md
+research_deliverables/TracebackLMS_Presentation_Script.md
+
+# All PowerPoint decks stay local
+*.pptx
+research_deliverables/WORK_LOG.md
+research_deliverables/TracebackLMS_Publication_Readiness.md
+research_deliverables/TracebackLMS_Quality_Check.md
+research_deliverables/scripts/slides_content.py
+research_deliverables/scripts/build_deck.py
